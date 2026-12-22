@@ -1,0 +1,232 @@
+\documentclass[english]{maciarticle}
+%\documentclass[spanish]{maciarticle}
+%\documentclass[portuguese]{maciarticle}
+%% If your article is written in Spanish or Portuguese, use the option "spanish" or "portuguese", respectively.
+
+\usepackage{amsmath,amsbsy,amscd,amssymb,graphicx, epsfig,color}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Blind review switch
+%%   \blindreviewtrue  -> hides identifying text, shows the placeholder (blue)
+%%   \blindreviewfalse -> shows the real text, marked in red
+%% Usage: \redact{real identifying text}{placeholder text}
+\newif\ifblindreview
+%\blindreviewtrue
+\blindreviewfalse
+
+\newcommand{\redact}[2]{%
+  \ifblindreview
+    \textcolor{blue}{#2}%
+  \else
+    \textcolor{red}{#1}%
+  \fi
+}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{document}
+
+\title{First Argentine--Brazilian Meeting on Applied Mathematics}
+
+\author[$\flat$]{\redact{Mateus Felipe da Silveira Vieira}{Author 1}}
+\author[$\dag$]{\redact{Anderson Adaime de Borba}{Author 2}}
+\author[$\flat,\dag$]{\redact{Third Author}{Author 3}}
+\affil[$\flat$]{\redact{Applied Mathematics Team,
+Universidad Nacional de San Jos\'{e} de los Sapos,
+Cabur\'{e} 219, 2534~San Jos\'{e} de los Sapos, Argentina,
+gma@unsjdls.edu.ar, www.unsjdls.edu.ar}{Affiliation omitted for blind review}}
+%
+\affil[$\dag$]{\redact{Industrial Mathematics Team,
+Universidad Nacional de San Jos\'{e} de los Sapos,
+Cabur\'{e} 219, 2534~San Jos\'{e} de los Sapos, Argentina,
+gma@unsjdls.edu.ar, www.unsjdls.edu.ar}{Affiliation omitted for blind review}}
+
+
+ \maketitle
+
+
+\begin{abstract}
+The abstract is limited to a single paragraph with no more than 150 words. It must be self-contained and it must be written using Times New Roman 9 font.
+\end{abstract}
+\begin{keywords}
+first, second, third
+\end{keywords}
+\begin{mathsubclass}
+65K10, 49J20
+\end{mathsubclass}
+
+
+{\thispagestyle{empty}} %DON`T DELETE THIS LINE
+
+
+
+%%===============================
+\section{Introduction}
+%%===============================
+
+
+\medskip
+
+ASAMACI - Argentine Association for Industrial, Computational and Applied
+Mathematics - Officers Board has decided to utilize this LaTEX format for the MACI scientific meetings. 
+
+
+\section{General Specifications}
+This document provides information and instructions for preparing an article following the MACI style. Only articles formatted according to the present guidelines will be accepted for MACI publications. The article must be written in Spanish, English or Portuguese within a printing box of 15,5cm x 22,5cm centered in a A4 paper page. If acronyms are used, then define them before their first occurrence.
+\vspace*{.25cm}
+
+Each work must have a {\bf minimum of two} and a {\bf maximum of four pages} and must be sent in pdf format with no more than 2 Mb.\\
+
+Contributed works must be sent through the Open Conference System (OCS).
+\vspace*{.2cm}
+
+OCS access link: \textcolor{blue}{http://www.amcaonline.org.ar/maci/}  %\href{http://www.amcaonline.org.ar/maci/}{www.amcaonline.org.ar/maci/}\\
+\vspace*{.25cm}
+
+
+
+\subsection{Installation}
+One way to begin is to copy the file ``MACIexample-english.tex'' as
+a new file and to replace the appropriate text. It is necessary to
+save the file ``maciarticle.cls'' on a directory where it can be
+identified by LaTeX. It can be the same directory where the work is
+written or some directory on the TEXINPUTS path.
+
+
+\subsection{Used LATEX Packages }
+
+The class maciarticle require the following  LaTeX packages:\\
+
+   calc, indentfirst, authblk, natbib, babel, color, hyperref,
+   nameref, url, times, fancyhdr
+
+\subsection{maciarticle class options}
+
+The maciarticle class comes from the standard LaTeX class
+``article'', so it accepts the same options. Nevertheless, in the
+sake of uniformity of the MACI work formats, we require the authors
+to use the maciarticle.cls class without any modification of the
+established parameters. The option that still in use is the
+language, and it is possible to choose among ``english'',
+``spanish'' or ``portuguese''. The file ``MACIexample-english.tex'' is written under
+the option ``english''; see the first line:
+\vspace*{.25cm}
+
+\verb+\documentclass[english]{maciarticle}+
+
+
+\section{Authors and affiliations}
+These data are manage with the ``authblk'' package, which is
+included on the maciarticle class. In case you have any doubt, you
+can see the file ``authblk.dvi'', distributed with the package. In
+general, the following example should be enough.
+
+In the case that all the authors belong to the same institution, the  macro ``$\backslash$voidaffil'' must be used as the character for the
+filiation, e.g.
+
+   $\backslash$author[$\backslash$voidaffil]\{First A. Author\},
+
+   $\backslash$author[$\backslash$voidaffil]\{Second B. Author\}
+
+   $\backslash$author[$\backslash$voidaffil]\{Third C. Author\}
+
+   $\backslash$author[$\backslash$voidaffil]\{Fourth D. Author\}
+
+   $\backslash$affil[$\backslash$voidaffil]\{Applied Mathematics Team,
+Universidad Nacional de San Jos\'{e} de los Sapos,
+Cabur\'{e} 219, 2534~San Jos\'{e} de los Sapos, Argentina,
+gma@unsjdls.edu.ar, www.unsjdls.edu.ar\}.\\
+
+If an author belongs to several institutions, the filiation characters
+must be separated by commas, e.g.\\
+
+ $\backslash$author[a,b]\{First A. Author\}
+
+\section{Keywords} Please, don`t write more than six keywords.
+
+\section{Recommendation for word separation}
+The maciarticle class include automatically the package
+``babel'', so LaTeX will separate the words correctly if necessary. Nevertheless, problems with word separation appear frequently on spanish articles. We recommend to control this item.
+\footnote{This is the way to introduce a footnote, if necessary.}
+
+\section{Theorems, Lemmas, etc} \label{theorems}
+The enunciation of the theorem must be as follows
+\vspace*{.15cm}
+
+\verb+\begin{theorem} \label{suetiqueta}+
+enunciation 
+
+\verb+\end{theorem}+
+\vspace*{.15cm}
+
+The label \verb+\label{itslabel}+ can be used to refer to the mentioned theorem on any part of the text using \verb+\ref{itslabel}.+
+The theorem will be shown in italics
+\begin{theorem}\label{itslabel}
+Theorem enunciation
+\end{theorem}
+
+and must be refered as Theorem \ref{itslabel}.
+\vspace*{.15cm}
+
+In a similar way Lemmas (\verb+lemma+) and Propositions (\verb+proposition+) must be included.
+\vspace*{.15cm}
+
+The other theorem type environments are: \verb+corollary+, \verb+definition+, \verb+example+  y \verb+note+.
+
+\subsection{Proofs}
+Put the proof text between\\
+\verb+\begin{proof}+
+Proof
+ \verb+\end{proof}+
+\vspace*{.25cm}
+
+The symbol $\Box$  should appear at the right margin in the last line of the proof, as it can be seen below:\\
+
+\begin{proof} Proof text.
+\end{proof}
+
+
+\section{Figures}
+All the figures must be consecutively numerated and captioned as shown below \\
+
+\begin{figure}[!h]
+\begin{center}
+\includegraphics[width=0.5\textwidth]{figura03}
+%\epsfig{file=figura03.eps,height=5cm}
+\caption{Connected Domain} \label{Domain}
+\end{center}
+\end{figure}
+
+The figures must be mentioned on the text: Figure \ref{Domain}.
+Figures in color are allowed.
+
+It is recommended to use .pdf figures when compiling in PDF, otherwise use any other figure or image extension.
+
+\section*{Acknowledgments}
+Acknowledgments must be introduced on a non numerated section
+(\verb+\section*{Acknowledgments}+) before the references.
+
+\section{References}
+The references must respect the following format, and will be cited on the text on this way: \cite{BCOQ},\cite{bk},\cite{y}.
+
+%%=========================================
+\begin{thebibliography}{1}
+%%=========================================
+\bibitem{BCOQ} {\sc{F. Baccelli, G. Cohen, G.J. Olsder, and J-P. Quadrat}},
+\emph{Synchronization and linearity. An algebra for discrete event systems},
+Wiley and Sons, 1992.
+\bibitem{bk} {\sc{R. Bellamn, and W. Karush}}, {\em On a new functional transform
+in analysis: the maximum transform}, Bull. AMS, 67 (1961), pp.501-503.
+\bibitem{cel}  {\sc{M.G. Crandall, L.C. Evans, P.L. Lions}}, {\em Some properties
+of viscosity solutions of Hamilton-Jacobi equations}, Trans. AMS, Vol. 282 (1984),
+pp. 487-502.
+\bibitem{km} {\sc{M. Krein, and Milman}}, {\em On the extreme points of regularly
+convex sets}, Studia Math., 9 (1940), pp.133-138.
+\bibitem{kt} {\sc{H.W. Kuhn, and A.W. Tucker}}, {\em Nonlinear programming} in Proceedings
+of the Second Berkeley Symposium on Mathematical Statistics and Probability, Univ. of
+California Press, Berkeley, (1951), 481-492.
+\bibitem{y} {\sc{W.H. Young}}, {\em On classes of summable functions and their Fourier series},
+Proc. Royal Soc. (A)87 (1912), pp. 225-229.
+\end{thebibliography}
+
+\end{document}
