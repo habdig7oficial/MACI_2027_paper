@@ -1,0 +1,64 @@
+name: Build PDF and release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-pdf
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Make two copies of the paper, forcing the blind-review switch each way,
+      # so every release has both versions whatever the toggle in the .tex says.
+      - name: Prepare blind and full versions
+        run: |
+          sed -E 's/^%?\\blindreview(true|false)[[:space:]]*$/\\blindreviewtrue/'  MACIexample-english.tex > paper-blind.tex
+          sed -E 's/^%?\\blindreview(true|false)[[:space:]]*$/\\blindreviewfalse/' MACIexample-english.tex > paper-full.tex
+
+      - name: Compile LaTeX
+        uses: xu-cheng/latex-action@v3
+        with:
+          root_file: |
+            paper-blind.tex
+            paper-full.tex
+          latexmk_use_lualatex: false
+
+      - name: Release info
+        id: info
+        run: |
+          echo "tag=v${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+          echo "date=$(date -u +'%Y-%m-%d %H:%M UTC')" >> "$GITHUB_OUTPUT"
+          echo "short=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          {
+            echo "msg<<EOF"
+            git log -1 --pretty=%B
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.info.outputs.tag }}
+          name: "Build ${{ github.run_number }} (${{ steps.info.outputs.short }}) - ${{ steps.info.outputs.date }}"
+          body: |
+            Automatic build of commit ${{ github.sha }}.
+
+            **Commit message:**
+            ${{ steps.info.outputs.msg }}
+
+            - `paper-blind.pdf`: blind review version (placeholders in blue)
+            - `paper-full.pdf`: full version (identifying text in red)
+          files: |
+            paper-blind.pdf
+            paper-full.pdf
+          make_latest: true
