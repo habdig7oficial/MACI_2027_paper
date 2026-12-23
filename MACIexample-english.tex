@@ -128,8 +128,8 @@ every benchmark is in the supplementary material. % TODO: link the full benchmar
   \caption{Leave-one-out ablation of the major and good optimizations. Bars: run time without the
     optimization over that of the final filter (synthetic interferogram). Right: precision cost,
     the maximum $|\Delta\psi|$ the optimization itself causes (synthetic and Swiss Alps, $256^2$);
-    shaded for reference, the GPU's difference to the CPU in df64 and f32 arithmetic (median to
-    99th percentile, $2048^2$).}
+    shaded for reference, the error of one rounding of a phase
+    $1 \le |\psi| \le \pi$ in f64 and f32 arithmetic ($\epsilon/2$ to $\epsilon$, machine epsilon).}
   \label{fig:ablation}
 \end{figure}
 

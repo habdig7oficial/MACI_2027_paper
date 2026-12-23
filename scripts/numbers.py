@@ -18,8 +18,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_RESULTS = ROOT.parent / "experiments" / "results" / "darwin-arm64"
 TABLE_RS = ROOT.parent / "lee_filter" / "lib" / "src" / "noise" / "table.rs"
-# GPU against CPU phase difference per arithmetic (cargo run -p app --example precision_bench)
-GPU_PRECISION = ROOT.parent / "lee_filter" / "docs" / "precision" / "native_metal.json"
 
 # second-tier ablation ids, with their macro names; NAMED are the ones the abstract names
 # (the TierTwo range is over those only, so the range matches the sentence)
@@ -73,7 +71,7 @@ def write_ablation_tikz(path, ids, one, par, err, refs=(), cut=2.4):
     ids = sorted(ids, key=lambda i: one[i])  # bottom to top
     ys = {i: k + 1 for k, i in enumerate(ids)}
     ymax = len(ids) + 0.55
-    floor, top = 1e-16, 1e-5
+    floor, top = 1e-17, 1e-5
     coords = lambda d: " ".join(f"({min(d[i], cut + 1):.4f},{ys[i]})" for i in ids)
     rows = ",".join(str(ys[i]) for i in ids)
     common = [
@@ -189,11 +187,9 @@ def main():
     # --- figures/ablation.tex: the major and good optimizations as a pgfplots chart (speed cost,
     # one thread and rayon) with their precision cost as a text column; the neutral rest is only
     # counted in the text (\AblNumNeutral) ---
-    gp = {r["precision"]: r for r in json.loads(GPU_PRECISION.read_text())["runs"] if r["size"] == 2048}
-    refs = [(lab, gp[k]["median"], gp[k]["p99"]) for lab, k in [("GPU df64", "df64"), ("GPU f32", "f32")]]
-    for lab, k in [("Df", "df64"), ("F", "f32")]:
-        put(f"Gpu{lab}Median", sci(gp[k]["median"]), f"GPU {k} vs CPU, median |dpsi|, 2048^2, rad")
-        put(f"Gpu{lab}Pnn", sci(gp[k]["p99"]), f"GPU {k} vs CPU, 99th percentile |dpsi|, 2048^2, rad")
+    # reference bands: one rounding of a phase 1 <= |psi| <= pi in each arithmetic, eps/2 .. eps
+    # (half an ulp of |psi|; eps = machine epsilon), on any device
+    refs = [(lab, eps / 2, eps) for lab, eps in [("f64", 2.0**-52), ("f32", 2.0**-23)]]
     write_ablation_tikz(ROOT / "figures" / "ablation.tex", ["O17", *TIER2], abl1, ablp, abl_err, refs)
 
     # --- the LUT itself ---
