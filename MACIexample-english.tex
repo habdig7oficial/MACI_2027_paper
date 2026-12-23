@@ -65,153 +65,169 @@ Lee Filter, InSAR, phase noise filtering, computational efficiency
 \section{Introduction}
 %%===============================
 
-Interferometric SAR (InSAR) measures ground deformation from the phase difference of two radar
-acquisitions, but the interferometric phase is corrupted by noise that must be reduced before
-phase unwrapping. The refined Lee filter~\cite{lee1998,chao2013} and its enhanced version~\cite{li2020}
-adapt to fringe direction through a set of directional windows, which makes them well suited to
-uneven terrain. Each output pixel, however, requires the phase-noise statistics of its local
-coherence, obtained from the multilook phase distribution of Lee et al.~\cite{lee1994} by a root
-search and two numerical integrals. For the image volumes of Sentinel-1 and NISAR this cost is
-prohibitive, while applications such as hazard response need results quickly. Simpler
-empirical noise models reduce it~\cite{deborba2026}; here the physical model is kept and the
-implementation is made fast.
 
-This work reports which optimizations make the filter fast, measured one at a time on a common
-code base, and how the speed-up behaves on real interferograms of flat and mountainous terrain.
+\medskip
 
-%%===============================
-\section{The filter and its cost}
-%%===============================
+ASAMACI - Argentine Association for Industrial, Computational and Applied
+Mathematics - Officers Board has decided to utilize this LaTEX format for the MACI scientific meetings. 
 
-For $L$ looks and coherence $|\rho|$, the phase-difference density of~\cite{lee1994} is
-\begin{equation}\label{eq:pdf}
-f_L(\psi) = \frac{\Gamma(L+\frac12)(1-|\rho|^2)^L\,\beta}{2\sqrt{\pi}\,\Gamma(L)\,(1-\beta^2)^{L+\frac12}}
- + \frac{(1-|\rho|^2)^L}{2\pi}\;{}_2F_1\!\left(L,1;\tfrac12;\beta^2\right),
- \qquad \beta = |\rho|\cos\psi .
-\end{equation}
-The filter needs, at every pixel, the half-width $\psi_\xi$ of the sigma range and the noise
-variance $\sigma_v^2$,
-\begin{equation}\label{eq:stats}
-2\int_0^{\psi_\xi} f_L(\psi)\,d\psi = \xi, \qquad
-\sigma_v^2 = 2\int_0^{\psi_\xi} \psi^2 f_L(\psi)\,d\psi, \qquad \xi = 0.9 .
-\end{equation}
-Evaluated directly, \eqref{eq:pdf} overflows for $L > 171$ and cancels catastrophically for
-$\beta<0$. Gauss's connection formula for ${}_2F_1$ removes both problems: the two large terms
-combine exactly into
-$f_L = A(\beta+|\beta|)(1-\beta^2)^{-L-\frac12} + \frac{B}{2L+1}\,{}_2F_1(L,1;L+\frac32;1-\beta^2)$,
-with $A$ and $B$ the coefficients of~\eqref{eq:pdf}, a series of positive terms evaluated in log
-scale. In a direct implementation, solving~\eqref{eq:stats} per pixel takes 98--99\% of the time.
 
-\paragraph{Lookup table.} Since $\psi_\xi$ and $\sigma_v^2$ depend only on $|\rho|$ for a given
-$L$, they can be tabulated, as Chao et al.~\cite{chao2013} already read them from curves. We solve
-\eqref{eq:stats} once on $N+1$ nodes uniform in $\varphi = \arcsin|\rho|$, dense near $|\rho|=1$
-where $\psi_\xi$ falls steeply, and interpolate with a monotone cubic Hermite spline with
-fourth-order slopes and the Fritsch--Carlson limiter. The interpolation error decays as $O(N^{-4})$;
-at the default $N=\LutN$ it is at most \LutTableErr~rad in $\psi_\xi$, below single precision.
-The table is built once per $L$ in milliseconds and read with no search.
+\section{General Specifications}
+This document provides information and instructions for preparing an article following the MACI style. Only articles formatted according to the present guidelines will be accepted for MACI publications. The article must be written in Spanish, English or Portuguese within a printing box of 15,5cm x 22,5cm centered in a A4 paper page. If acronyms are used, then define them before their first occurrence.
+\vspace*{.25cm}
 
-%%===============================
-\section{Method}
-%%===============================
+Each work must have a {\bf minimum of two} and a {\bf maximum of four pages} and must be sent in pdf format with no more than 2 Mb.\\
 
-The filter was implemented in Rust~\cite{redact-impl} with the window set of~\cite{vieira2026}
-(20 directional windows and $\Omega$ in an $11\times11$ window). \NumOpts{} optimizations were
-identified in its history. Each version of a \emph{ladder} adds exactly one of them, starting from
-\emph{L0}, a direct implementation that integrates per pixel; all versions are configurations of
-one code base, tested bit for bit against each other. Because the integration dominates
-everything that precedes the table, ladder steps hide earlier gains (Amdahl's law); optimizations
-are therefore ranked by \emph{leave-one-out ablation}, the slowdown of the final version when only
-that item is removed. Every configuration ran at least five times (median, 95\% bootstrap
-intervals) on an \MachineCpu{} (\MachineThreads{} threads), single-threaded and with row-band
-parallelism; the GPU path uses WebGPU through \texttt{wgpu}, natively (Metal) and in the
-browser, and the CPU path is also compiled to WebAssembly.
+Contributed works must be sent through the Open Conference System (OCS).
+\vspace*{.2cm}
 
-\paragraph{Real data.} Besides a NISAR scene of the Swiss Alps, \TerrainSites{} Sentinel-1
-interferograms (12-day pairs, unfiltered phase, $L=80$) were taken from COMET-LiCSAR~\cite{licsar}
-in flat and mountainous regions. Each crop is classified from its DEM by the mean slope:
-flat below $3^\circ$ (\TerrainFlat{} scenes), mountainous above $10^\circ$ (\TerrainMountain{}).
+OCS access link: \textcolor{blue}{http://www.amcaonline.org.ar/maci/}  %\href{http://www.amcaonline.org.ar/maci/}{www.amcaonline.org.ar/maci/}\\
+\vspace*{.25cm}
 
-%%===============================
-\section{Results}
-%%===============================
 
-\paragraph{Ranking.} On synthetic data, one change dominates: the lookup table is worth
-\LutSpeedup$\times$ on one thread (\LutSpeedupPar$\times$ in parallel). The coordinate lists
-of~\cite{vieira2026} (\AblCoordLists$\times$), four independent IDW accumulators
-(\AblIdwAcc$\times$) and a fused, branch-free MMSE step (\AblFusedMmse$\times$) follow; every
-other item is within $\pm$\RestBand\%, and some are slightly negative in parallel, where the
-filter becomes memory-bound.
 
-\paragraph{Real terrain.} Table~\ref{tab:terrain} shows the speed-up on the Sentinel-1 scenes.
-The table alone gives \TerrainLutMin--\TerrainLutMax$\times$ (median \TerrainLutMedian$\times$;
-flat \TerrainLutFlat$\times$, mountainous \TerrainLutMountain$\times$), and the final filter runs
-\TerrainTotalMin--\TerrainTotalMax$\times$ faster than L0 on one thread. The direct cost varies
-with coherence (\TerrainLZeroMin--\TerrainLZeroMax~$\mu$s per pixel), because the integrals
-converge at different rates; after the table, the cost per pixel is nearly constant
-(\TerrainLibMin--\TerrainLibMax~ns).
+\subsection{Installation}
+One way to begin is to copy the file ``MACIexample-english.tex'' as
+a new file and to replace the appropriate text. It is necessary to
+save the file ``maciarticle.cls'' on a directory where it can be
+identified by LaTeX. It can be the same directory where the work is
+written or some directory on the TEXINPUTS path.
 
-\begin{table}[!h]
+
+\subsection{Used LATEX Packages }
+
+The class maciarticle require the following  LaTeX packages:\\
+
+   calc, indentfirst, authblk, natbib, babel, color, hyperref,
+   nameref, url, times, fancyhdr
+
+\subsection{maciarticle class options}
+
+The maciarticle class comes from the standard LaTeX class
+``article'', so it accepts the same options. Nevertheless, in the
+sake of uniformity of the MACI work formats, we require the authors
+to use the maciarticle.cls class without any modification of the
+established parameters. The option that still in use is the
+language, and it is possible to choose among ``english'',
+``spanish'' or ``portuguese''. The file ``MACIexample-english.tex'' is written under
+the option ``english''; see the first line:
+\vspace*{.25cm}
+
+\verb+\documentclass[english]{maciarticle}+
+
+
+\section{Authors and affiliations}
+These data are manage with the ``authblk'' package, which is
+included on the maciarticle class. In case you have any doubt, you
+can see the file ``authblk.dvi'', distributed with the package. In
+general, the following example should be enough.
+
+In the case that all the authors belong to the same institution, the  macro ``$\backslash$voidaffil'' must be used as the character for the
+filiation, e.g.
+
+   $\backslash$author[$\backslash$voidaffil]\{First A. Author\},
+
+   $\backslash$author[$\backslash$voidaffil]\{Second B. Author\}
+
+   $\backslash$author[$\backslash$voidaffil]\{Third C. Author\}
+
+   $\backslash$author[$\backslash$voidaffil]\{Fourth D. Author\}
+
+   $\backslash$affil[$\backslash$voidaffil]\{Applied Mathematics Team,
+Universidad Nacional de San Jos\'{e} de los Sapos,
+Cabur\'{e} 219, 2534~San Jos\'{e} de los Sapos, Argentina,
+gma@unsjdls.edu.ar, www.unsjdls.edu.ar\}.\\
+
+If an author belongs to several institutions, the filiation characters
+must be separated by commas, e.g.\\
+
+ $\backslash$author[a,b]\{First A. Author\}
+
+\section{Keywords} Please, don`t write more than six keywords.
+
+\section{Recommendation for word separation}
+The maciarticle class include automatically the package
+``babel'', so LaTeX will separate the words correctly if necessary. Nevertheless, problems with word separation appear frequently on spanish articles. We recommend to control this item.
+\footnote{This is the way to introduce a footnote, if necessary.}
+
+\section{Theorems, Lemmas, etc} \label{theorems}
+The enunciation of the theorem must be as follows
+\vspace*{.15cm}
+
+\verb+\begin{theorem} \label{suetiqueta}+
+enunciation 
+
+\verb+\end{theorem}+
+\vspace*{.15cm}
+
+The label \verb+\label{itslabel}+ can be used to refer to the mentioned theorem on any part of the text using \verb+\ref{itslabel}.+
+The theorem will be shown in italics
+\begin{theorem}\label{itslabel}
+Theorem enunciation
+\end{theorem}
+
+and must be refered as Theorem \ref{itslabel}.
+\vspace*{.15cm}
+
+In a similar way Lemmas (\verb+lemma+) and Propositions (\verb+proposition+) must be included.
+\vspace*{.15cm}
+
+The other theorem type environments are: \verb+corollary+, \verb+definition+, \verb+example+  y \verb+note+.
+
+\subsection{Proofs}
+Put the proof text between\\
+\verb+\begin{proof}+
+Proof
+ \verb+\end{proof}+
+\vspace*{.25cm}
+
+The symbol $\Box$  should appear at the right margin in the last line of the proof, as it can be seen below:\\
+
+\begin{proof} Proof text.
+\end{proof}
+
+
+\section{Figures}
+All the figures must be consecutively numerated and captioned as shown below \\
+
+\begin{figure}[!h]
 \begin{center}
-\small
-\IfFileExists{tables/terrain.tex}{\input{tables/terrain.tex}}{\textbf{(terrain table: run the benchmark)}}
-\caption{Real Sentinel-1 crops ($256^2$, one thread): mean slope, mean coherence, cost of the
-direct version L0, speed-up of the lookup table (ablation) and of the final filter over L0.}
-\label{tab:terrain}
+\includegraphics[width=0.5\textwidth]{figura03}
+%\epsfig{file=figura03.eps,height=5cm}
+\caption{Connected Domain} \label{Domain}
 \end{center}
-\end{table}
+\end{figure}
 
-\paragraph{Backends.} On a $\CropSize$ crop of the Swiss Alps, the direct version takes
-\TimeLZero{}; the final filter takes \TimeOneThread{} on one thread, \TimeRayon{} on
-\MachineThreads{} threads (\RayonOverOne$\times$) and \TimeGpuDf{} on the GPU in
-double-single precision (\GpuDfOverOne$\times$ over one thread). In the browser, WebAssembly on
-\MachineThreads{} threads takes \TimeWasmThreads{} and WebGPU \TimeWebGpu{}. A GPU optimization
-that gave \GpuGainSynth$\times$ on synthetic fringes was \GpuRegressionReal$\times$ slower on real data, where neighbouring
-pixels choose different windows: GPU kernels must be benchmarked on real interferograms.
+The figures must be mentioned on the text: Figure \ref{Domain}.
+Figures in color are allowed.
 
-\paragraph{Accuracy.} \NumBitIdentical{} of the \NumOpts{} optimizations are bit-identical to
-the previous version; three change only the summation order (at most \RoundingErr~rad). The
-lookup table changes the output by at most \LutErr~rad, and the final filter matches an
-independent R implementation of the direct method to \RAgreement~rad.
-
-%%===============================
-\section{Conclusions}
-%%===============================
-
-Almost all of the cost of the refined Lee filter is in its noise statistics, not in the
-windowing: tabulating them, as the filter's authors suggested, is worth two to three orders of
-magnitude on synthetic and real data alike, at an error far below single precision. Data-layout
-changes add a further factor of about four, and most micro-optimizations are neutral. Together
-with multithreading and GPUs, the filter processes a large interferogram in milliseconds, also in
-a web browser, which makes it usable in near-real-time InSAR pipelines.
+It is recommended to use .pdf figures when compiling in PDF, otherwise use any other figure or image extension.
 
 \section*{Acknowledgments}
-\redact{(acknowledgments)}{Omitted for blind review.}
+Acknowledgments must be introduced on a non numerated section
+(\verb+\section*{Acknowledgments}+) before the references.
 
 \section{References}
+The references must respect the following format, and will be cited on the text on this way: \cite{BCOQ},\cite{bk},\cite{y}.
 
 %%=========================================
-\begin{thebibliography}{9}
+\begin{thebibliography}{1}
 %%=========================================
-\bibitem{lee1994} {\sc{J.-S. Lee, K.W. Hoppel, S.A. Mango, and A.R. Miller}}, {\em Intensity
-and phase statistics of multilook polarimetric and interferometric SAR imagery}, IEEE Trans.
-Geosci. Remote Sens., 32 (1994), pp.~1017--1028.
-\bibitem{lee1998} {\sc{J.-S. Lee, K.P. Papathanassiou, T.L. Ainsworth, M.R. Grunes, and
-A. Reigber}}, {\em A new technique for noise filtering of SAR interferometric phase images},
-IEEE Trans. Geosci. Remote Sens., 36 (1998), pp.~1456--1465.
-\bibitem{chao2013} {\sc{C.-F. Chao, K.-S. Chen, and J.-S. Lee}}, {\em Refined filtering of
-interferometric phase from InSAR data}, IEEE Trans. Geosci. Remote Sens., 51 (2013),
-pp.~5315--5323.
-\bibitem{li2020} {\sc{T. Li and K.-S. Chen}}, {\em Enhanced interferometric phase noise
-filtering of the refined InSAR filter}, IEEE Geosci. Remote Sens. Lett., 17 (2020),
-pp.~1528--1532.
-\bibitem{vieira2026} {\sc{\redact{M.F. da S. Vieira, R. de Oliveira, and A.A. de Borba}{Anonymous}}},
-{\em An algorithm to improve the selection of the directional mask within a filtering window for
-the refined Lee filter applied to SAR/InSAR images}, 2026. % TODO: venue
-\bibitem{deborba2026} {\sc{\redact{A.A. de Borba, J.E. de Ara\'ujo, and A.C. Frery}{Anonymous}}},
-{\em Fast spatial denoising of InSAR interferograms via empirical statistical modeling}, 2026. % TODO: journal, volume
-\bibitem{licsar} {\sc{M. Lazeck\'y et al.}}, {\em LiCSAR: an automatic InSAR tool for measuring
-and monitoring tectonic and volcanic activity}, Remote Sens., 12 (2020), 2430.
-\bibitem{redact-impl} \redact{{\sc{M.F. da S. Vieira}}, {\em insar-phase-filter}, software, 2026.}{Software reference omitted for blind review.}
+\bibitem{BCOQ} {\sc{F. Baccelli, G. Cohen, G.J. Olsder, and J-P. Quadrat}},
+\emph{Synchronization and linearity. An algebra for discrete event systems},
+Wiley and Sons, 1992.
+\bibitem{bk} {\sc{R. Bellamn, and W. Karush}}, {\em On a new functional transform
+in analysis: the maximum transform}, Bull. AMS, 67 (1961), pp.501-503.
+\bibitem{cel}  {\sc{M.G. Crandall, L.C. Evans, P.L. Lions}}, {\em Some properties
+of viscosity solutions of Hamilton-Jacobi equations}, Trans. AMS, Vol. 282 (1984),
+pp. 487-502.
+\bibitem{km} {\sc{M. Krein, and Milman}}, {\em On the extreme points of regularly
+convex sets}, Studia Math., 9 (1940), pp.133-138.
+\bibitem{kt} {\sc{H.W. Kuhn, and A.W. Tucker}}, {\em Nonlinear programming} in Proceedings
+of the Second Berkeley Symposium on Mathematical Statistics and Probability, Univ. of
+California Press, Berkeley, (1951), 481-492.
+\bibitem{y} {\sc{W.H. Young}}, {\em On classes of summable functions and their Fourier series},
+Proc. Royal Soc. (A)87 (1912), pp. 225-229.
 \end{thebibliography}
 
 \end{document}
