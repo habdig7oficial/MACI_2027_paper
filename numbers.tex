@@ -19,6 +19,7 @@
 \newcommand{\CropSize}{\ensuremath{746\times746}} % reverse-experiment crop (math mode)
 \newcommand{\TimeR}{17~min 46~s} % R0, one thread
 \newcommand{\TimeRMinutes}{an 18-minute} % R0 rounded, with its article ('an 18-minute job')
+\newcommand{\WasmThreads}{11} % threads of the WebAssembly CPU run
 \newcommand{\TimeOneThread}{276~ms} % Rust, native, 1 thread
 \newcommand{\SpeedupOneThread}{3,859} % R0 / Rust, native, 1 thread
 \newcommand{\TimeRayon}{49.4~ms} % Rust, native, rayon
@@ -41,28 +42,33 @@
 \newcommand{\GpuDfOverOne}{19} % one thread / GPU df64
 \newcommand{\GpuRegressionReal}{1.5} % G4 / G3, swiss: slowdown on real data
 \newcommand{\GpuGainSynth}{1.24} % G3 / G4, synth: gain on synthetic data
-\newcommand{\TerrainSites}{\textbf{??}} % terrain benchmark not run yet
-\newcommand{\TerrainFlat}{\textbf{??}} % terrain benchmark not run yet
-\newcommand{\TerrainHilly}{\textbf{??}} % terrain benchmark not run yet
-\newcommand{\TerrainMountain}{\textbf{??}} % terrain benchmark not run yet
-\newcommand{\TerrainLZeroMin}{\textbf{??}} % terrain benchmark not run yet
-\newcommand{\TerrainLZeroMax}{\textbf{??}} % terrain benchmark not run yet
-\newcommand{\TerrainLibMin}{\textbf{??}} % terrain benchmark not run yet
-\newcommand{\TerrainLibMax}{\textbf{??}} % terrain benchmark not run yet
-\newcommand{\TerrainLutMedian}{\textbf{??}} % terrain benchmark not run yet
-\newcommand{\TerrainLutMin}{\textbf{??}} % terrain benchmark not run yet
-\newcommand{\TerrainLutMax}{\textbf{??}} % terrain benchmark not run yet
-\newcommand{\TerrainLutFlat}{\textbf{??}} % terrain benchmark not run yet
-\newcommand{\TerrainLutMountain}{\textbf{??}} % terrain benchmark not run yet
-\newcommand{\TerrainTotalMedian}{\textbf{??}} % terrain benchmark not run yet
-\newcommand{\TerrainTotalMin}{\textbf{??}} % terrain benchmark not run yet
-\newcommand{\TerrainTotalMax}{\textbf{??}} % terrain benchmark not run yet
-\newcommand{\TerrainTotalFlat}{\textbf{??}} % terrain benchmark not run yet
-\newcommand{\TerrainTotalMountain}{\textbf{??}} % terrain benchmark not run yet
-\newcommand{\TerrainTotalParMedian}{\textbf{??}} % terrain benchmark not run yet
-\newcommand{\TerrainTotalParMin}{\textbf{??}} % terrain benchmark not run yet
-\newcommand{\TerrainTotalParMax}{\textbf{??}} % terrain benchmark not run yet
-\newcommand{\TerrainTotalParFlat}{\textbf{??}} % terrain benchmark not run yet
-\newcommand{\TerrainTotalParMountain}{\textbf{??}} % terrain benchmark not run yet
+\newcommand{\TerrainSites}{15} % real scenes benchmarked
+\newcommand{\TerrainFlat}{6} % flat scenes (mean slope < 3 deg)
+\newcommand{\TerrainHilly}{0} % hilly scenes
+\newcommand{\TerrainMountain}{9} % mountainous scenes (> 10 deg)
+\newcommand{\TerrainLutMedian}{853} % lut_x median over the scenes
+\newcommand{\TerrainLutMin}{412} % lut_x min over the scenes
+\newcommand{\TerrainLutMax}{1,630} % lut_x max over the scenes
+\newcommand{\TerrainLutFlat}{1,061} % lut_x median, flat
+\newcommand{\TerrainLutMountain}{853} % lut_x median, mountainous
+\newcommand{\TerrainTotalMedian}{826} % total_x median over the scenes
+\newcommand{\TerrainTotalMin}{418} % total_x min over the scenes
+\newcommand{\TerrainTotalMax}{1,546} % total_x max over the scenes
+\newcommand{\TerrainTotalFlat}{1,019} % total_x median, flat
+\newcommand{\TerrainTotalMountain}{826} % total_x median, mountainous
+\newcommand{\TerrainTotalParMedian}{2,994} % total_par_x median over the scenes
+\newcommand{\TerrainTotalParMin}{1,311} % total_par_x min over the scenes
+\newcommand{\TerrainTotalParMax}{5,842} % total_par_x max over the scenes
+\newcommand{\TerrainTotalParFlat}{3,953} % total_par_x median, flat
+\newcommand{\TerrainTotalParMountain}{2,962} % total_par_x median, mountainous
+\newcommand{\TerrainLZeroMin}{219} % L0 cost per pixel, us, min over scenes
+\newcommand{\TerrainLZeroMax}{885} % L0 cost per pixel, us, max over scenes
+\newcommand{\TerrainLibMin}{546} % library cost per pixel at 1024^2, ns, min
+\newcommand{\TerrainLibMax}{607} % library cost per pixel at 1024^2, ns, max
+\newcommand{\FullNisarSize}{\ensuremath{9120\times10547}} % full NISAR Swiss Alps image (math mode)
+\newcommand{\FullNisarMpx}{96} % full NISAR image, Mpx
+\newcommand{\FullNisarGpu}{2.60~s} % full NISAR image, GPU df64, phase, coherence raster, warm (best of 5)
+\newcommand{\FullNisarGpuCold}{3.07~s} % the same, first call (device and pipelines created)
+\newcommand{\FullNisarGpuLocal}{2.22~s} % full NISAR image, GPU, local coherence, warm
 \newcommand{\MachineCpu}{Apple M3 Pro} % benchmark machine
 \newcommand{\MachineThreads}{11} % logical CPUs

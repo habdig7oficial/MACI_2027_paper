@@ -1,0 +1,152 @@
+%%===============================
+\section{Introduction}
+%%===============================
+
+Interferometric SAR (InSAR) measures ground deformation from the phase difference of two radar
+acquisitions, but the interferometric phase is corrupted by noise that must be reduced before
+phase unwrapping. The refined Lee filter~\cite{lee1998,chao2013} and its enhanced version~\cite{li2020}
+adapt to fringe direction through a set of directional windows, which makes them well suited to
+uneven terrain. Each output pixel, however, requires the phase-noise statistics of its local
+coherence, obtained from the multilook phase distribution of Lee et al.~\cite{lee1994} by a root
+search and two numerical integrals. For the image volumes of Sentinel-1 and NISAR this cost is
+prohibitive, while applications such as hazard response need results quickly.
+
+This work reports which optimizations make the filter fast, measured one at a time on a common
+code base, and how the speed-up behaves on real interferograms of flat and mountainous terrain.
+
+%%===============================
+\section{The filter and its cost}
+%%===============================
+
+For $L$ looks and coherence $|\rho|$, the phase-difference density of~\cite{lee1994} is
+\begin{equation}\label{eq:pdf}
+f_L(\psi) = \frac{\Gamma(L+\frac12)(1-|\rho|^2)^L\,\beta}{2\sqrt{\pi}\,\Gamma(L)\,(1-\beta^2)^{L+\frac12}}
+ + \frac{(1-|\rho|^2)^L}{2\pi}\;{}_2F_1\!\left(L,1;\tfrac12;\beta^2\right),
+ \qquad \beta = |\rho|\cos\psi .
+\end{equation}
+The filter needs, at every pixel, the half-width $\psi_\xi$ of the sigma range and the noise
+variance $\sigma_v^2$,
+\begin{equation}\label{eq:stats}
+2\int_0^{\psi_\xi} f_L(\psi)\,d\psi = \xi, \qquad
+\sigma_v^2 = 2\int_0^{\psi_\xi} \psi^2 f_L(\psi)\,d\psi, \qquad \xi = 0.9 .
+\end{equation}
+Evaluated directly, \eqref{eq:pdf} overflows for $L > 171$ and cancels catastrophically for
+$\beta<0$. Gauss's connection formula for ${}_2F_1$ removes both problems: the two large terms
+combine exactly into
+$f_L = A(\beta+|\beta|)(1-\beta^2)^{-L-\frac12} + \frac{B}{2L+1}\,{}_2F_1(L,1;L+\frac32;1-\beta^2)$,
+with $A$ and $B$ the coefficients of~\eqref{eq:pdf}, a series of positive terms evaluated in log
+scale. In a direct implementation, solving~\eqref{eq:stats} per pixel takes 98--99\% of the time.
+
+\paragraph{Lookup table.} Since $\psi_\xi$ and $\sigma_v^2$ depend only on $|\rho|$ for a given
+$L$, they can be tabulated, as Chao et al.~\cite{chao2013} already read them from curves. We solve
+\eqref{eq:stats} once on $N+1$ nodes uniform in $\varphi = \arcsin|\rho|$, dense near $|\rho|=1$
+where $\psi_\xi$ falls steeply, and interpolate with a monotone cubic Hermite spline with
+fourth-order slopes and the Fritsch--Carlson limiter. The interpolation error decays as $O(N^{-4})$;
+at the default $N=\LutN$ it is at most \LutTableErr~rad in $\psi_\xi$, below single precision.
+The table is built once per $L$ in milliseconds and read with no search.
+
+%%===============================
+\section{Method}
+%%===============================
+
+The filter was implemented in Rust~\cite{redact-impl} with the window set of~\cite{vieira2026}
+(20 directional windows and $\Omega$ in an $11\times11$ window). \NumOpts{} optimizations were
+identified in its history. Each version of a \emph{ladder} adds exactly one of them, starting from
+\emph{L0}, a direct implementation that integrates per pixel; all versions are configurations of
+one code base, tested bit for bit against each other. Because the integration dominates
+everything that precedes the table, ladder steps hide earlier gains (Amdahl's law); optimizations
+are therefore ranked by \emph{leave-one-out ablation}, the slowdown of the final version when only
+that item is removed. Every configuration ran at least five times (median, 95\% bootstrap
+intervals) on an \MachineCpu{} (\MachineThreads{} threads), single-threaded and with row-band
+parallelism; the GPU path uses WebGPU through \texttt{wgpu}, natively (Metal) and in the
+browser, and the CPU path is also compiled to WebAssembly.
+
+\paragraph{Real data.} Besides a NISAR scene of the Swiss Alps, \TerrainSites{} Sentinel-1
+interferograms (12-day pairs, unfiltered phase, $L=80$) were taken from COMET-LiCSAR~\cite{licsar}
+in flat and mountainous regions. Each crop is classified from its DEM by the mean slope:
+flat below $3^\circ$ (\TerrainFlat{} scenes), mountainous above $10^\circ$ (\TerrainMountain{}).
+
+%%===============================
+\section{Results}
+%%===============================
+
+\paragraph{Ranking.} On synthetic data, one change dominates: the lookup table is worth
+\LutSpeedup$\times$ on one thread (\LutSpeedupPar$\times$ in parallel). The coordinate lists
+of~\cite{vieira2026} (\AblCoordLists$\times$), four independent IDW accumulators
+(\AblIdwAcc$\times$) and a fused, branch-free MMSE step (\AblFusedMmse$\times$) follow; every
+other item is within $\pm$\RestBand\%, and some are slightly negative in parallel, where the
+filter becomes memory-bound.
+
+\paragraph{Real terrain.} Table~\ref{tab:terrain} shows the speed-up on the Sentinel-1 scenes.
+The table alone gives \TerrainLutMin--\TerrainLutMax$\times$ (median \TerrainLutMedian$\times$;
+flat \TerrainLutFlat$\times$, mountainous \TerrainLutMountain$\times$), and the final filter runs
+\TerrainTotalMin--\TerrainTotalMax$\times$ faster than L0 on one thread. The direct cost varies
+with coherence (\TerrainLZeroMin--\TerrainLZeroMax~$\mu$s per pixel), because the integrals
+converge at different rates; after the table, the cost per pixel is nearly constant
+(\TerrainLibMin--\TerrainLibMax~ns).
+
+\begin{table}[!h]
+\begin{center}
+\small
+\IfFileExists{tables/terrain.tex}{\input{tables/terrain.tex}}{\textbf{(terrain table: run the benchmark)}}
+\caption{Real Sentinel-1 crops ($256^2$, one thread): mean slope, mean coherence, cost of the
+direct version L0, speed-up of the lookup table (ablation) and of the final filter over L0.}
+\label{tab:terrain}
+\end{center}
+\end{table}
+
+\paragraph{Backends.} On a $\CropSize$ crop of the Swiss Alps, the direct version takes
+\TimeLZero{}; the final filter takes \TimeOneThread{} on one thread, \TimeRayon{} on
+\MachineThreads{} threads (\RayonOverOne$\times$) and \TimeGpuDf{} on the GPU in
+double-single precision (\GpuDfOverOne$\times$ over one thread). In the browser, WebAssembly on
+\MachineThreads{} threads takes \TimeWasmThreads{} and WebGPU \TimeWebGpu{}. A GPU optimization
+that looked free on synthetic fringes was 1.6$\times$ slower on real data, where neighbouring
+pixels choose different windows: GPU kernels must be benchmarked on real interferograms.
+
+\paragraph{Accuracy.} \NumBitIdentical{} of the \NumOpts{} optimizations are bit-identical to
+the previous version; three change only the summation order (at most \RoundingErr~rad). The
+lookup table changes the output by at most \LutErr~rad, and the final filter matches an
+independent R implementation of the direct method to \RAgreement~rad.
+
+%%===============================
+\section{Conclusions}
+%%===============================
+
+Almost all of the cost of the refined Lee filter is in its noise statistics, not in the
+windowing: tabulating them, as the filter's authors suggested, is worth two to three orders of
+magnitude on synthetic and real data alike, at an error far below single precision. Data-layout
+changes add a further factor of about four, and most micro-optimizations are neutral. Together
+with multithreading and GPUs, the filter processes a large interferogram in milliseconds, also in
+a web browser, which makes it usable in near-real-time InSAR pipelines.
+
+\section*{Acknowledgments}
+\redact{(acknowledgments)}{Omitted for blind review.}
+
+\section{References}
+
+%%=========================================
+\begin{thebibliography}{9}
+%%=========================================
+\bibitem{lee1994} {\sc{J.-S. Lee, K.W. Hoppel, S.A. Mango, and A.R. Miller}}, {\em Intensity
+and phase statistics of multilook polarimetric and interferometric SAR imagery}, IEEE Trans.
+Geosci. Remote Sens., 32 (1994), pp.~1017--1028.
+\bibitem{lee1998} {\sc{J.-S. Lee, K.P. Papathanassiou, T.L. Ainsworth, M.R. Grunes, and
+A. Reigber}}, {\em A new technique for noise filtering of SAR interferometric phase images},
+IEEE Trans. Geosci. Remote Sens., 36 (1998), pp.~1456--1465.
+\bibitem{chao2013} {\sc{C.-F. Chao, K.-S. Chen, and J.-S. Lee}}, {\em Refined filtering of
+interferometric phase from InSAR data}, IEEE Trans. Geosci. Remote Sens., 51 (2013),
+pp.~5315--5323.
+\bibitem{li2020} {\sc{T. Li and K.-S. Chen}}, {\em Enhanced interferometric phase noise
+filtering of the refined InSAR filter}, IEEE Geosci. Remote Sens. Lett., 17 (2020),
+pp.~1528--1532.
+\bibitem{vieira2026} {\sc{\redact{M.F. da S. Vieira, R. de Oliveira, and A.A. de Borba}{Anonymous}}},
+{\em An algorithm to improve the selection of the directional mask within a filtering window for
+the refined Lee filter applied to SAR/InSAR images}, 2026. % TODO: venue
+\bibitem{deborba2026} {\sc{\redact{A.A. de Borba, J.E. de Ara\'ujo, and A.C. Frery}{Anonymous}}},
+{\em Fast spatial denoising of InSAR interferograms via empirical statistical modeling}, 2026. % TODO: journal, volume
+\bibitem{licsar} {\sc{M. Lazeck\'y et al.}}, {\em LiCSAR: an automatic InSAR tool for measuring
+and monitoring tectonic and volcanic activity}, Remote Sens., 12 (2020), 2430.
+\bibitem{redact-impl} \redact{{\sc{M.F. da S. Vieira}}, {\em insar-phase-filter}, software, 2026.}{Software reference omitted for blind review.}
+\end{thebibliography}
+
+\end{document}
