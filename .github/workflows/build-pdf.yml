@@ -1,9 +1,13 @@
-name: Build PDF and release
+name: Build PDFs and release
 
 on:
   push:
     branches: [main]
-    paths-ignore: ["docs/**"] # the supplementary page does not change the PDF
+    paths-ignore: # the page itself; docs/data and docs/img are also the supplement's figures
+      - docs/index.html
+      - docs/app.css
+      - docs/app.js
+      - docs/README.md
   workflow_dispatch:
 
 permissions:
@@ -19,20 +23,36 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Make two copies of the paper, forcing the blind-review switch each way,
-      # so every release has both versions whatever the toggle in the .tex says.
-      - name: Prepare blind and full versions
-        run: |
-          sed -E 's/^%?\\blindreview(true|false)[[:space:]]*$/\\blindreviewtrue/'  MACIexample-english.tex > paper-blind.tex
-          sed -E 's/^%?\\blindreview(true|false)[[:space:]]*$/\\blindreviewfalse/' MACIexample-english.tex > paper-full.tex
-
-      - name: Compile LaTeX
-        uses: xu-cheng/latex-action@v3
+      - uses: actions/setup-python@v5
         with:
-          root_file: |
-            paper-blind.tex
-            paper-full.tex
-          latexmk_use_lualatex: false
+          python-version: "3.14"
+
+      # The figures of the supplement come from docs/. The benchmark tables and data cannot be rebuilt
+      # here (they need ../experiments): they are committed, written by ./build.sh on the author's machine.
+      - name: Supplement figures
+        run: |
+          pip install --quiet numpy==2.5.4 matplotlib==3.11.2 pillow==13.0.0
+          python scripts/build_supplement.py
+
+      # Blind and full versions of the paper and of both supplements. It stops on a LaTeX error, a missing
+      # reference, or an author's name in a blind PDF, and then nothing is released.
+      - name: Compile the PDFs
+        uses: xu-cheng/texlive-action@v3
+        with:
+          texlive_version: 2026
+          os: debian
+          run: |
+            apt-get update -qq
+            apt-get install -y -qq --no-install-recommends poppler-utils
+            ./build.sh --pdf
+
+      - name: Keep the logs of a failed build
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: build/log
+          if-no-files-found: ignore
 
       - name: Release info
         id: info
@@ -57,9 +77,21 @@ jobs:
             **Commit message:**
             ${{ steps.info.outputs.msg }}
 
-            - `paper-blind.pdf`: blind review version (placeholders in blue)
-            - `paper-full.pdf`: full version (identifying text in red)
+            Blind review versions (no author names):
+            - `paper-blind.pdf`: the paper (placeholders in blue)
+            - `supplement-blind.pdf`: every scene before and after filtering
+            - `benchmarks-blind.pdf`: every optimization in every scene
+            - `benchmark-data.zip`: every run (CSV), no author names
+
+            Full versions:
+            - `paper-full.pdf` (identifying text in red), `supplement-full.pdf`, `benchmarks-full.pdf`
           files: |
-            paper-blind.pdf
-            paper-full.pdf
+            build/paper-blind.pdf
+            build/supplement-blind.pdf
+            build/benchmarks-blind.pdf
+            build/benchmark-data.zip
+            build/paper-full.pdf
+            build/supplement-full.pdf
+            build/benchmarks-full.pdf
+          fail_on_unmatched_files: true
           make_latest: true

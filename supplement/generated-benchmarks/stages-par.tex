@@ -1,0 +1,18 @@
+\multicolumn{2}{@{}l}{Final filter, ns per pixel} & 3.07 & 7.02 & 17.68 & 43.96 & 3.45 & 6.66 & 18.16 & 100.96 \\
+\midrule
+V0 & Strip walk order & 1.00 & 1.00 & 1.00 & 1.00 & 1.01 & 1.00 & 0.99 & 1.00 \\
+V1 & Coordinate lists, $O(n^2)\to O(n)$ & 1.00 & 1.00 & \textbf{3.94} & 1.00 & \textbf{3.94} & 1.00 & \textbf{1.30} & \textbf{1.68} \\
+V2 & D4 mask storage & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 \\
+O1 & Shared-point atoms & 1.00 & 1.00 & 1.06 & 1.00 & 1.00 & 1.00 & 1.00 & 1.01 \\
+O6 & Radial $C_{ck}$ table & 1.00 & 1.00 & 1.00 & 1.08 & 1.00 & 1.00 & 1.00 & 1.03 \\
+O7 & Squared-magnitude comparisons & 1.00 & 1.00 & 1.09 & 1.00 & 1.12 & 1.00 & 1.00 & 1.02 \\
+O8 & One bounds check per window & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 \\
+O11 & IDW with 4 accumulators & 1.00 & 1.00 & 1.00 & \textbf{3.42} & 1.01 & 1.00 & 1.00 & \textbf{2.05} \\
+O12 & Independent IDW accumulators + SoA & 1.00 & 1.00 & 1.00 & \textbf{1.27} & 1.03 & 1.00 & 1.00 & 1.12 \\
+O13 & Separable max map & 1.00 & 1.00 & 1.00 & \slow{0.76} & 1.00 & 1.00 & 1.00 & \slow{0.89} \\
+O14 & Centre excluded by $T(0)=0$ & 1.00 & 1.00 & 1.00 & 0.99 & 1.00 & 1.00 & 1.00 & 1.00 \\
+O19 & Sorting network for the revision & 1.00 & \textbf{1.17} & 1.02 & 1.00 & 1.00 & 1.00 & 1.00 & 1.02 \\
+O20 & Fused branch-free MMSE, shared phasors & 1.00 & 1.00 & 1.01 & 1.00 & 1.00 & 1.00 & \textbf{2.05} & \textbf{1.19} \\
+O25a & Precomputed linear offsets & 1.00 & 1.00 & \textbf{1.24} & 1.00 & \textbf{1.45} & 1.00 & 1.07 & 1.07 \\
+O25b & IDW lanes (3 centres per load) & 1.00 & 1.00 & 1.00 & 1.03 & 1.00 & 1.00 & 1.00 & 1.01 \\
+O25c & 25-comparator network (NET9) & 1.00 & 1.14 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.01 \\
