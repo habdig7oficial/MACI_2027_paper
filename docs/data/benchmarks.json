@@ -1,0 +1,782 @@
+{
+ "rows": [
+  {
+   "id": "L0",
+   "name": "Unoptimized Rust: every optimization removed",
+   "kind": "cpu",
+   "cost": {
+    "single": {
+     "gm": 758.7786322818839,
+     "min": 563.3014852761493,
+     "max": 985.850140102742,
+     "n": 15
+    },
+    "par": {
+     "gm": 505.73930952440764,
+     "min": 379.8517206501367,
+     "max": 636.8891880121937,
+     "n": 15
+    }
+   },
+   "precision": {},
+   "note": "terrain"
+  },
+  {
+   "id": "O17",
+   "name": "Noise lookup table",
+   "kind": "cpu",
+   "cost": {
+    "single": {
+     "gm": 750.8326328911714,
+     "min": 557.3244547510462,
+     "max": 971.1973266562145,
+     "n": 15
+    },
+    "par": {
+     "gm": 502.5482477793934,
+     "min": 379.040305914829,
+     "max": 641.0485173601489,
+     "n": 15
+    }
+   },
+   "precision": {
+    "cpu": {
+     "max": 2.032e-14,
+     "identical": false,
+     "flips": null
+    }
+   },
+   "note": "terrain"
+  },
+  {
+   "id": "O11",
+   "name": "IDW with 4 accumulators",
+   "kind": "cpu",
+   "cost": {
+    "single": {
+     "gm": 2.4649551391626603,
+     "min": 2.3680529664742265,
+     "max": 2.541575121938781,
+     "n": 20
+    },
+    "par": {
+     "gm": 2.0538726500608298,
+     "min": 1.9988255156944241,
+     "max": 2.0961954496239934,
+     "n": 20
+    }
+   },
+   "precision": {
+    "cpu": {
+     "max": 0.0,
+     "identical": true,
+     "flips": null
+    }
+   },
+   "note": ""
+  },
+  {
+   "id": "V1",
+   "name": "Coordinate lists, O(n\u00b2) \u2192 O(n)",
+   "kind": "cpu",
+   "cost": {
+    "single": {
+     "gm": 1.8786207618692294,
+     "min": 1.8522846735491034,
+     "max": 1.923517033560322,
+     "n": 20
+    },
+    "par": {
+     "gm": 1.6754838288953249,
+     "min": 1.6526461153542507,
+     "max": 1.7088561824777286,
+     "n": 20
+    }
+   },
+   "precision": {
+    "cpu": {
+     "max": 0.0,
+     "identical": true,
+     "flips": null
+    }
+   },
+   "note": ""
+  },
+  {
+   "id": "O20",
+   "name": "Fused branch-free MMSE, shared phasors",
+   "kind": "cpu",
+   "cost": {
+    "single": {
+     "gm": 1.3088268719135772,
+     "min": 1.2513042602918338,
+     "max": 1.444265729809,
+     "n": 20
+    },
+    "par": {
+     "gm": 1.1935457000114484,
+     "min": 1.1511036205861838,
+     "max": 1.2713426481744727,
+     "n": 20
+    }
+   },
+   "precision": {
+    "cpu": {
+     "max": 0.0,
+     "identical": true,
+     "flips": null
+    }
+   },
+   "note": ""
+  },
+  {
+   "id": "O12",
+   "name": "Independent IDW accumulators + SoA",
+   "kind": "cpu",
+   "cost": {
+    "single": {
+     "gm": 1.3048725358133182,
+     "min": 1.26415766315232,
+     "max": 1.3612364806910233,
+     "n": 20
+    },
+    "par": {
+     "gm": 1.115962052712691,
+     "min": 1.1012503210503881,
+     "max": 1.1387309384144149,
+     "n": 20
+    }
+   },
+   "precision": {
+    "cpu": {
+     "max": 0.0,
+     "identical": true,
+     "flips": null
+    }
+   },
+   "note": ""
+  },
+  {
+   "id": "O25a",
+   "name": "Precomputed linear offsets",
+   "kind": "cpu",
+   "cost": {
+    "single": {
+     "gm": 1.0875835215599052,
+     "min": 1.0836895245261935,
+     "max": 1.0955331871551945,
+     "n": 20
+    },
+    "par": {
+     "gm": 1.0691732549483695,
+     "min": 1.0578629658298968,
+     "max": 1.0833028155231392,
+     "n": 20
+    }
+   },
+   "precision": {
+    "cpu": {
+     "max": 0.0,
+     "identical": true,
+     "flips": null
+    }
+   },
+   "note": ""
+  },
+  {
+   "id": "O13",
+   "name": "Separable max map",
+   "kind": "cpu",
+   "cost": {
+    "single": {
+     "gm": 1.0589044107546115,
+     "min": 1.0557008847043534,
+     "max": 1.0615531551916442,
+     "n": 20
+    },
+    "par": {
+     "gm": 0.8939349825064422,
+     "min": 0.884298291308259,
+     "max": 0.9007112043397845,
+     "n": 20
+    }
+   },
+   "precision": {
+    "cpu": {
+     "max": 0.0,
+     "identical": true,
+     "flips": null
+    }
+   },
+   "note": ""
+  },
+  {
+   "id": "O19",
+   "name": "Sorting network for the revision",
+   "kind": "cpu",
+   "cost": {
+    "single": {
+     "gm": 1.0436675454309186,
+     "min": 1.034095358307522,
+     "max": 1.052195886555654,
+     "n": 20
+    },
+    "par": {
+     "gm": 1.0159500498344505,
+     "min": 1.0053549358710518,
+     "max": 1.0238081336420208,
+     "n": 20
+    }
+   },
+   "precision": {
+    "cpu": {
+     "max": 0.0,
+     "identical": true,
+     "flips": null
+    }
+   },
+   "note": ""
+  },
+  {
+   "id": "O6",
+   "name": "Radial C_ck table",
+   "kind": "cpu",
+   "cost": {
+    "single": {
+     "gm": 1.036733787473299,
+     "min": 1.0335971513544204,
+     "max": 1.0423768438191539,
+     "n": 20
+    },
+    "par": {
+     "gm": 1.0347129545275584,
+     "min": 1.0257322074138226,
+     "max": 1.0421208209811959,
+     "n": 20
+    }
+   },
+   "precision": {
+    "cpu": {
+     "max": 0.0,
+     "identical": true,
+     "flips": null
+    }
+   },
+   "note": ""
+  },
+  {
+   "id": "O7",
+   "name": "Squared-magnitude comparisons",
+   "kind": "cpu",
+   "cost": {
+    "single": {
+     "gm": 1.0281736350951929,
+     "min": 1.0249689670849476,
+     "max": 1.034877992434563,
+     "n": 20
+    },
+    "par": {
+     "gm": 1.0202182351726634,
+     "min": 1.0107686761073473,
+     "max": 1.0268764035470905,
+     "n": 20
+    }
+   },
+   "precision": {
+    "cpu": {
+     "max": 1.521e-14,
+     "identical": false,
+     "flips": null
+    }
+   },
+   "note": ""
+  },
+  {
+   "id": "O25b",
+   "name": "IDW lanes (3 centres per load)",
+   "kind": "cpu",
+   "cost": {
+    "single": {
+     "gm": 1.0188267339326005,
+     "min": 1.0143273608519279,
+     "max": 1.0231907864912937,
+     "n": 20
+    },
+    "par": {
+     "gm": 1.0120813705377254,
+     "min": 1.004737952976711,
+     "max": 1.0184450354931234,
+     "n": 20
+    }
+   },
+   "precision": {
+    "cpu": {
+     "max": 0.0,
+     "identical": true,
+     "flips": null
+    }
+   },
+   "note": ""
+  },
+  {
+   "id": "O25c",
+   "name": "25-comparator network (NET9)",
+   "kind": "cpu",
+   "cost": {
+    "single": {
+     "gm": 1.0169286570186442,
+     "min": 1.0140735263232559,
+     "max": 1.0234891947729108,
+     "n": 20
+    },
+    "par": {
+     "gm": 1.0105278906705744,
+     "min": 1.0002313466214936,
+     "max": 1.017735274264203,
+     "n": 20
+    }
+   },
+   "precision": {
+    "cpu": {
+     "max": 0.0,
+     "identical": true,
+     "flips": null
+    }
+   },
+   "note": ""
+  },
+  {
+   "id": "V2",
+   "name": "D4 mask storage",
+   "kind": "cpu",
+   "cost": {
+    "single": {
+     "gm": 1.000572487527652,
+     "min": 0.9974339059674027,
+     "max": 1.00618203534886,
+     "n": 20
+    },
+    "par": {
+     "gm": 1.0014416404776723,
+     "min": 0.9914586772979798,
+     "max": 1.0093048263790072,
+     "n": 20
+    }
+   },
+   "precision": {
+    "cpu": {
+     "max": 0.0,
+     "identical": true,
+     "flips": null
+    }
+   },
+   "note": ""
+  },
+  {
+   "id": "O8",
+   "name": "One bounds check per window",
+   "kind": "cpu",
+   "cost": {
+    "single": {
+     "gm": 0.9999756094969102,
+     "min": 0.9965112009767871,
+     "max": 1.0074819745682064,
+     "n": 20
+    },
+    "par": {
+     "gm": 1.0010414433217765,
+     "min": 0.9931478454014256,
+     "max": 1.0073149489404802,
+     "n": 20
+    }
+   },
+   "precision": {
+    "cpu": {
+     "max": 0.0,
+     "identical": true,
+     "flips": null
+    }
+   },
+   "note": ""
+  },
+  {
+   "id": "V0",
+   "name": "Strip walk order",
+   "kind": "cpu",
+   "cost": {
+    "single": {
+     "gm": 0.9998294596168966,
+     "min": 0.9968372308383534,
+     "max": 1.0018121645446785,
+     "n": 20
+    },
+    "par": {
+     "gm": 0.9999292847046792,
+     "min": 0.9857039211911918,
+     "max": 1.008655498797586,
+     "n": 20
+    }
+   },
+   "precision": {
+    "cpu": {
+     "max": 3.264e-14,
+     "identical": false,
+     "flips": null
+    }
+   },
+   "note": ""
+  },
+  {
+   "id": "O14",
+   "name": "Centre excluded by T(0) = 0",
+   "kind": "cpu",
+   "cost": {
+    "single": {
+     "gm": 0.9948495360935722,
+     "min": 0.9914492405768892,
+     "max": 1.0006905358653164,
+     "n": 20
+    },
+    "par": {
+     "gm": 0.9967659115125881,
+     "min": 0.9881765560168635,
+     "max": 1.0047208305049247,
+     "n": 20
+    }
+   },
+   "precision": {
+    "cpu": {
+     "max": 0.0,
+     "identical": true,
+     "flips": null
+    }
+   },
+   "note": ""
+  },
+  {
+   "id": "O1",
+   "name": "Shared-point atoms",
+   "kind": "cpu",
+   "cost": {
+    "single": {
+     "gm": 0.9901287767722415,
+     "min": 0.9842893737087808,
+     "max": 0.9968116258954314,
+     "n": 20
+    },
+    "par": {
+     "gm": 1.0120764115923295,
+     "min": 1.0030353178118463,
+     "max": 1.0192567788504834,
+     "n": 20
+    }
+   },
+   "precision": {
+    "cpu": {
+     "max": 1.51e-14,
+     "identical": false,
+     "flips": null
+    }
+   },
+   "note": ""
+  },
+  {
+   "id": "G3",
+   "name": "Phasors on the device",
+   "kind": "gpu",
+   "cost": {
+    "gpu_f32": {
+     "gm": 1.171513150705019,
+     "min": 1.1543153226587928,
+     "max": 1.2048679422936506,
+     "n": 20
+    },
+    "gpu_df64": {
+     "gm": 1.7068539639334155,
+     "min": 1.548489603416702,
+     "max": 1.869879276787223,
+     "n": 20
+    }
+   },
+   "precision": {
+    "gpu_f32": {
+     "max": 1.864,
+     "identical": false,
+     "flips": 216
+    },
+    "gpu_df64": {
+     "max": 2.004e-12,
+     "identical": false,
+     "flips": null
+    }
+   },
+   "note": ""
+  },
+  {
+   "id": "G16",
+   "name": "Coarse map kept on the device",
+   "kind": "gpu",
+   "cost": {
+    "gpu_f32": {
+     "gm": 1.4673373003652743,
+     "min": 1.430373787076197,
+     "max": 1.5485377810594387,
+     "n": 20
+    },
+    "gpu_df64": {
+     "gm": 1.2962753530862776,
+     "min": 1.2891961030404602,
+     "max": 1.3060719823097073,
+     "n": 20
+    }
+   },
+   "precision": {
+    "gpu_f32": {
+     "max": 0.0,
+     "identical": true,
+     "flips": null
+    },
+    "gpu_df64": {
+     "max": 0.0,
+     "identical": true,
+     "flips": null
+    }
+   },
+   "note": ""
+  },
+  {
+   "id": "G23c",
+   "name": "Generated revision network",
+   "kind": "gpu",
+   "cost": {
+    "gpu_f32": {
+     "gm": 1.0883763587449213,
+     "min": 1.0808411114366183,
+     "max": 1.1052174748232917,
+     "n": 20
+    },
+    "gpu_df64": {
+     "gm": 1.072200040662749,
+     "min": 1.065537219270645,
+     "max": 1.0785429097875117,
+     "n": 20
+    }
+   },
+   "precision": {
+    "gpu_f32": {
+     "max": 4.768e-07,
+     "identical": false,
+     "flips": null
+    },
+    "gpu_df64": {
+     "max": 5.684e-14,
+     "identical": false,
+     "flips": null
+    }
+   },
+   "note": ""
+  },
+  {
+   "id": "G22a",
+   "name": "Buffer pool",
+   "kind": "gpu",
+   "cost": {
+    "gpu_f32": {
+     "gm": 1.0835527403879304,
+     "min": 1.076849660676399,
+     "max": 1.0980233793580265,
+     "n": 20
+    },
+    "gpu_df64": {
+     "gm": 1.0569956048815594,
+     "min": 1.0520359728631117,
+     "max": 1.0597460137815882,
+     "n": 20
+    }
+   },
+   "precision": {
+    "gpu_f32": {
+     "max": 0.0,
+     "identical": true,
+     "flips": null
+    },
+    "gpu_df64": {
+     "max": 0.0,
+     "identical": true,
+     "flips": null
+    }
+   },
+   "note": ""
+  },
+  {
+   "id": "G13",
+   "name": "Separable max map",
+   "kind": "gpu",
+   "cost": {
+    "gpu_f32": {
+     "gm": 1.0972818660000496,
+     "min": 1.0892942939151753,
+     "max": 1.1074625661675546,
+     "n": 20
+    },
+    "gpu_df64": {
+     "gm": 1.0530061488070215,
+     "min": 1.049613637345189,
+     "max": 1.056364729882271,
+     "n": 20
+    }
+   },
+   "precision": {
+    "gpu_f32": {
+     "max": 0.0,
+     "identical": true,
+     "flips": null
+    },
+    "gpu_df64": {
+     "max": 0.0,
+     "identical": true,
+     "flips": null
+    }
+   },
+   "note": ""
+  },
+  {
+   "id": "G23a",
+   "name": "Generated atom sums",
+   "kind": "gpu",
+   "cost": {
+    "gpu_f32": {
+     "gm": 1.2140677881448003,
+     "min": 1.197956111337483,
+     "max": 1.2458679036544023,
+     "n": 20
+    },
+    "gpu_df64": {
+     "gm": 1.049337927875459,
+     "min": 1.0458204383850367,
+     "max": 1.0541280126322028,
+     "n": 20
+    }
+   },
+   "precision": {
+    "gpu_f32": {
+     "max": 0.0,
+     "identical": true,
+     "flips": null
+    },
+    "gpu_df64": {
+     "max": 1.916e-13,
+     "identical": false,
+     "flips": null
+    }
+   },
+   "note": ""
+  },
+  {
+   "id": "G24b",
+   "name": "Pipelined bands",
+   "kind": "gpu",
+   "cost": {
+    "gpu_f32": {
+     "gm": 1.0738175361239242,
+     "min": 1.0663556785769486,
+     "max": 1.0887180172282995,
+     "n": 20
+    },
+    "gpu_df64": {
+     "gm": 1.028608961925058,
+     "min": 1.0241657670857736,
+     "max": 1.0416721660035162,
+     "n": 20
+    }
+   },
+   "precision": {
+    "gpu_f32": {
+     "max": 0.0,
+     "identical": true,
+     "flips": null
+    },
+    "gpu_df64": {
+     "max": 0.0,
+     "identical": true,
+     "flips": null
+    }
+   },
+   "note": ""
+  },
+  {
+   "id": "G23b",
+   "name": "Unrolled IDW, literal weights",
+   "kind": "gpu",
+   "cost": {
+    "gpu_f32": {
+     "gm": 1.0551280507963532,
+     "min": 1.048932851863821,
+     "max": 1.0663828359477818,
+     "n": 20
+    },
+    "gpu_df64": {
+     "gm": 0.9667863737838801,
+     "min": 0.9582839541360769,
+     "max": 0.9720623219261598,
+     "n": 20
+    }
+   },
+   "precision": {
+    "gpu_f32": {
+     "max": 0.472,
+     "identical": false,
+     "flips": -4
+    },
+    "gpu_df64": {
+     "max": 0.0,
+     "identical": true,
+     "flips": null
+    }
+   },
+   "note": ""
+  },
+  {
+   "id": "G24a",
+   "name": "Compiled MMSE strips",
+   "kind": "gpu",
+   "cost": {
+    "gpu_f32": {
+     "gm": 0.4723341218634638,
+     "min": 0.43581141757176384,
+     "max": 0.5505685598178103,
+     "n": 20
+    }
+   },
+   "precision": {
+    "gpu_f32": {
+     "max": 0.0,
+     "identical": true,
+     "flips": null
+    }
+   },
+   "note": ""
+  }
+ ],
+ "machine": "Apple M3 Pro",
+ "threads": 11,
+ "scenes": {
+  "flat": 10,
+  "mountainous": 10
+ },
+ "terrain_scenes": 15,
+ "nisar_full": {
+  "gpu": "2.54 s",
+  "size": "9120 \u00d7 10547"
+ },
+ "gpu_off_ref": {
+  "gpu_df64": {
+   "centres": 0,
+   "of": 83068880
+  },
+  "gpu_f32": {
+   "centres": 73371,
+   "of": 83068880
+  }
+ }
+}

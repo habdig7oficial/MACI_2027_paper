@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Plain static page: every file comes from this folder, no request goes to another site. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Refined Lee filter: before and after</title>
+<meta name="description" content="Supplementary material: InSAR phase before and after the refined Lee filter on 21 satellite scenes, with statistics, coordinates and every benchmark.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="app.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="band dark">
+  <div class="head">
+    <div>
+      <h1>InSAR phase before and after the refined Lee filter</h1>
+      <p>The interferometric phase of two radar images shows how the ground lies and moves, buried in noise. The refined Lee filter averages it along the fringes, so the noise drops and the fringes stay. Pick a scene and drag the divider.</p>
+    </div>
+    <nav aria-label="Sections"><a href="#scenes">Scenes</a><a href="#benchmarks">Benchmarks</a><a href="#about">Method and credits</a></nav>
+  </div>
+</header>
+
+<main>
+<section class="band dark" id="scenes" aria-label="Scenes">
+  <div class="bar">
+    <div class="group" id="filters" role="group" aria-label="Show scenes">
+      <button type="button" data-t="all" aria-pressed="true">All</button>
+      <button type="button" data-t="flat" aria-pressed="false">Flat</button>
+      <button type="button" data-t="mountainous" aria-pressed="false">Mountainous</button>
+      <button type="button" data-t="nisar" aria-pressed="false">NISAR</button>
+    </div>
+    <span id="count" class="soft"></span>
+  </div>
+  <ul class="strip" id="strip"></ul>
+
+  <div class="viewer">
+    <div class="picture">
+      <div class="title">
+        <div><h2 id="name" tabindex="-1">Loading…</h2><p id="sub" class="soft"></p></div>
+        <div class="tools"><button type="button" id="inspect" aria-pressed="false">Show filter window</button>
+        <div class="group" role="group" aria-label="Image size">
+          <button type="button" id="fit" aria-pressed="true">Fit</button>
+          <button type="button" id="full" aria-pressed="false">Real pixels</button>
+        </div></div>
+      </div>
+      <div class="frame"><div class="view" id="view">
+        <div class="pan" id="pan"><div class="stack">
+          <img id="before" alt="" draggable="false" width="2038" height="2038">
+          <img id="after" alt="" draggable="false" width="2038" height="2038">
+          <span class="spot" id="spot" hidden></span>
+        </div></div>
+        <span class="tag left">Unfiltered</span><span class="tag right">Filtered</span>
+        <input type="range" id="range" min="0" max="100" step="1" value="50" aria-label="Divider between the unfiltered and the filtered image">
+        <div class="divider" id="divider"><span></span></div>
+        <p class="wait" id="wait" role="status"></p>
+      </div>
+      <div class="lens" id="lens" hidden>
+        <div class="pair">
+          <div>Unfiltered<canvas id="patch" role="img" aria-label="Unfiltered phase of the 11 × 11 pixels around the chosen one, with the filter window outlined"></canvas></div>
+          <div>Filtered<canvas id="result" role="img" aria-label="Filtered phase of the same 11 × 11 pixels, with the same window outlined"></canvas></div>
+        </div>
+        <p id="lenstext" aria-live="polite"></p>
+      </div></div>
+      <div class="legend"><span class="pi">−π</span><svg id="legend" viewBox="0 0 32 1" preserveAspectRatio="none" role="img" aria-label="Cyclic colour scale of the phase, from minus pi to pi"></svg><span class="pi">π</span><span class="soft">phase, rad (cyclic: both ends are the same phase)</span></div>
+      <p class="soft note" id="hint"></p>
+    </div>
+
+    <aside aria-label="Location">
+      <h3>Location</h3>
+      <svg id="world" viewBox="0 5 360 145" role="img" aria-label="World map with the scene marked"></svg>
+      <div id="local"></div>
+      <p class="soft note" id="mapnote"></p>
+      <table class="coords"><thead><tr><th scope="col">Image point</th><th scope="col">Latitude</th><th scope="col">Longitude</th></tr></thead><tbody id="coords"></tbody></table>
+      <p class="links"><button type="button" id="copy">Copy coordinates</button> <a id="osm" rel="noreferrer noopener" target="_blank">Open in OpenStreetMap</a></p>
+    </aside>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="stats-h">
+  <h2 id="stats-h">Statistics of this scene</h2>
+  <div class="accordion">
+    <details open><summary>Phase quality <span id="sum-quality"></span></summary><div id="quality"></div>
+      <p class="note">A residue is a loop of 2 × 2 pixels whose phase differences do not add up to zero; each one is an obstacle for phase unwrapping. Pseudo-coherence is |mean of e<sup>jψ</sup>| in 3 × 3 windows: 1 is perfectly smooth. Both measure smoothness, not accuracy, because a real scene has no noise-free phase to compare with. A mean shift near zero shows that the filter does not bias the phase on average.</p></details>
+    <details><summary>Scene <span id="sum-scene"></span></summary><div id="scene"></div></details>
+    <details><summary>Acquisition <span id="sum-acq"></span></summary><div id="acq"></div></details>
+    <details><summary>Filtering time <span id="sum-speed"></span></summary><div id="speed"></div><p class="note" id="speednote"></p></details>
+  </div>
+</section>
+
+<section class="band" id="benchmarks" aria-labelledby="bench-h">
+  <h2 id="bench-h">Every optimization, measured</h2>
+  <p class="lead">Each optimization is removed from the final filter in turn. The cost is the run time without it divided by the run time of the final filter: 2 × means that removing it doubles the time, and below 1 × that the filter is faster without it. Cells show the geometric mean over the scenes, then the smallest and largest scene.</p>
+  <h3>CPU</h3>
+  <div class="scroll"><table class="bench stackable" id="cpu"></table></div>
+  <h3>GPU</h3>
+  <div class="scroll"><table class="bench stackable" id="gpu"></table></div>
+  <p><a href="data/benchmarks.csv" download>Download the table (CSV)</a></p>
+  <ul class="notes" id="benchnotes"></ul>
+</section>
+
+<section class="band" id="about" aria-labelledby="about-h">
+  <h2 id="about-h">Method and credits</h2>
+  <div class="cols">
+    <div>
+      <h3>How the images were made</h3>
+      <p>Every scene uses the settings of the paper: directional windows of 11 × 11 pixels with strips 3 pixels wide, and the coherence estimated from the phase itself, in f64 on the CPU. The filter returns no output for a border of 5 pixels, so both images are 2038 × 2038 pixels of a 2048 × 2048 crop.</p>
+      <p>Images are lossless with 32 phase steps of 11.25°. The statistics come from the original numbers, not from the images. Transparent pixels have no data.</p>
+      <p>A Sentinel-1 scene is flat when the mean slope of its terrain is below 3° and mountainous when it is above 10°.</p>
+    </div>
+    <div>
+      <h3>Paper</h3>
+      <p>Supplementary material of <cite>Fast InSAR Phase Filtering: Algorithmic and Computational Optimizations for the Refined Lee Filter</cite>, Mateus Felipe da Silveira Vieira and Anderson Adaime de Borba.</p>
+      <p>The directional windows come from Vieira, de Oliveira and de Borba, <cite>An Algorithm to Improve the Selection of the Directional Mask within a Filtering Window for the Refined Lee Filter Applied to SAR/InSAR Images</cite>, 2026: <a href="https://doi.org/10.5281/zenodo.22985225" rel="noreferrer">doi.org/10.5281/zenodo.22985225</a></p>
+      <h3>Data</h3>
+      <p>Sentinel-1: LiCSAR products, containing modified Copernicus Sentinel data (2021–2026) analysed by <a href="https://comet.nerc.ac.uk/comet-lics-portal/" rel="noreferrer">COMET</a>. NISAR: NASA/ISRO, distributed by the Alaska Satellite Facility. Land outline: <a href="https://www.naturalearthdata.com/" rel="noreferrer">Natural Earth</a>, public domain. Relief: the elevation models supplied with the LiCSAR and NISAR products.</p>
+    </div>
+  </div>
+</section>
+</main>
+<noscript><p class="band">This page needs JavaScript to load the scenes. The images are in the <code>img</code> folder and the numbers in <code>data</code>.</p></noscript>
+</body>
+</html>

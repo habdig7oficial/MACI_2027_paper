@@ -3,6 +3,7 @@ name: Build PDF and release
 on:
   push:
     branches: [main]
+    paths-ignore: ["docs/**"] # the supplementary page does not change the PDF
   workflow_dispatch:
 
 permissions:

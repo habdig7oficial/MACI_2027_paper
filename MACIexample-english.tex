@@ -64,9 +64,9 @@ Phase filtering is a costly step of Interferometric Synthetic Aperture Radar (In
 Fast deformation and flood maps aid the response to earthquakes, volcanic unrest and landslides, while Sentinel-1 and NISAR deliver ever more data.
 We speed up the refined Lee filter, a standard tool for uneven terrain.
 \NumOpts{} optimizations were implemented in Rust, ranked by leave-one-out ablation and tested natively and in WebAssembly on 1--\MachineThreads{} CPU threads and GPUs.
-A lookup table (LUT) replacing per-pixel integration of the Lee phase density gives \TerrainLutMin--\TerrainLutMax$\times$ on \TerrainSites{} flat and mountainous Sentinel-1 scenes.
-Linear-time window coordinate lists, independent accumulators for inverse-distance weighting and a fused minimum mean-square error step give \TierTwoMin--\TierTwoMax$\times$ each; the rest stay within $\pm$\RestBand\%.
-Apart from rounding, only the LUT changes the output, by at most \LutErr~rad.
+A lookup table (LUT) replacing per-pixel integration of the Lee phase density gives \ifnum\LutOneThreadFromTerrain=1 \TerrainLutMin--\TerrainLutMax$\times$ on \TerrainSites{}\else \AblLutMin--\AblLutMax$\times$ on \RealScenes{}\fi{} flat and mountainous Sentinel-1 scenes.
+Linear-time window coordinate lists, independent accumulators for inverse-distance weighting and a fused minimum mean-square error step give \AblFusedMmse--\AblIdwAcc$\times$ each on \RealScenes{} scenes; the rest stay within $\pm$\RestBandCpu\% on the CPU.
+All CPU optimizations, the LUT included, keep the output within \CpuMaxErr~rad.
 On \MachineThreads{} threads, the filter runs \TerrainTotalParMin--\TerrainTotalParMax$\times$ faster than a straightforward Rust implementation.
 
 \end{abstract}
@@ -114,23 +114,54 @@ the GPU of a laptop (\MachineCpu), a full NISAR interferogram of \FullNisarSize{
 %%===============================
 
 \Cref{fig:ablation} shows the optimizations that matter, ranked by leave-one-out ablation: each
-is removed from the final filter in turn. The noise LUT dominates, \LutSpeedup$\times$ on one
-thread and \LutSpeedupPar$\times$ on \MachineThreads{} threads, and is the only one that changes the
-output, by at most \LutErr~rad. The coordinate lists, the IDW accumulators and the fused MMSE step
-follow, \AblIdwSoa--\AblCoordLists$\times$, and are bit-identical. The other \AblNumNeutral{}
-optimizations stay within $\pm$\RestBand\% on one thread and $\pm$\RestBandPar\% on
-\MachineThreads{} threads, and change the output by at most \AblRoundingErr~rad (summation order);
-every benchmark is in the supplementary material. % TODO: link the full benchmark file
+is removed from the final filter in turn, on \RealFlat{} flat and \RealMountain{} mountainous
+Sentinel-1 crops of $\RealSize$ pixels, and the cost is the geometric mean over the scenes of the
+run time without it over that of the final filter, all on one machine (\MachineCpu). The costs do not multiply, since the
+optimizations interact. The noise LUT dominates (its one-off construction is not timed),
+\AblLutParMin--\AblLutParMax$\times$ on \MachineThreads{} threads and \AblLutMin--\AblLutMax$\times$ on
+one (\TerrainSites{} scenes, $256^2$ crops), nearly the whole gap to the unoptimized Rust version
+(\AblPlainParMin--\AblPlainParMax$\times$ and \AblPlainMin--\AblPlainMax$\times$), and is as precise as the per-pixel
+integration it replaces: the two differ by at most \LutErr~rad, the level of rounding. The IDW accumulators, the coordinate lists and the fused
+MMSE step follow, \AblFusedMmse--\AblIdwAcc$\times$ on one thread and
+\AblFusedMmsePar--\AblIdwAccPar$\times$ on \MachineThreads{} threads, and are bit-identical. On
+the GPU, computing the phasors on the device and keeping the coarse map there save
+\AblGpuPhasorsDf$\times$ and \AblGpuCoarseDf$\times$ in df64. In f32, where the candidate windows are almost equally homogeneous, rounding
+decides the choice: the final f32 filter puts \GpuOffRefF{} centres (\GpuOffRefFPct\%) more than
+$10^{-3}$~rad from the df64 result (a flip at a phase step moves a centre by up to
+\AblGpuPhasorsFErr~rad), and computing the phasors on the device adds \AblGpuPhasorsFOffRef{} of
+them. The other \AblNumNeutral{} CPU and
+\AblNumNeutralGpu{} GPU optimizations stay within $\pm$\RestBandCpu\% and $\pm$\RestBandGpu\%, and change the output by
+at most \AblRoundingErr~rad on the CPU and \AblGpuRoundingErrDf~rad in df64 (summation order). One is a regression: without the compiled MMSE strips the f32 GPU filter takes only
+\AblGpuStripsF{} of its time. Every benchmark is in the supplementary material.
+% TODO: link the full benchmark file (tables/real_ablation.tex)
+
+\Cref{fig:stages} compares the stages of three versions: unoptimized Rust, the same with the LUT alone, and fully
+optimized. Unoptimized, the noise statistics take \StageNoiseShare\% of the time; the LUT makes them
+\StageNoiseX$\times$ faster and the whole filter \StageLutAloneX$\times$. The other optimizations speed up the
+remaining stages, except the unchanged phase computation, by \StageRestMin--\StageRestMax$\times$ and the filter
+by another \StageOthersX$\times$: \StageTotalX$\times$ in all on one thread. The slowest stage left, the IDW
+refinement, takes \StageIdwShare\% of the time.
 
 \begin{figure}[!htb]
   \centering
   \input{figures/ablation}
-  \caption{Leave-one-out ablation of the major and good optimizations. Bars: run time without the
-    optimization over that of the final filter (synthetic interferogram). Right: precision cost,
-    the maximum $|\Delta\psi|$ the optimization itself causes (synthetic and Swiss Alps, $256^2$);
-    shaded for reference, the error of one rounding of a phase
+  \caption{Leave-one-out ablation of the optimizations that cost at least \AblShown\% when removed.
+    Left, the \RealFlat{} flat scenes; middle, the \RealMountain{} mountainous ones (Sentinel-1,
+    $\RealSize$). Bars: geometric mean of the run time without the optimization over that of the final
+    filter (printed); on top, on their own scale, the unoptimized version (all of them removed) and the LUT; whiskers: fastest and slowest scene. The two top
+    rows are from the terrain benchmark (\TerrainFlat{} flat and \TerrainMountain{} mountainous scenes, $256^2$). Right: precision cost, the largest $|\Delta\psi|$ the optimization itself
+    causes over the scenes (GPU f32 near-tie flips: the centres it puts more than $10^{-3}$~rad from the df64 result); shaded for reference, the error of one rounding of a phase
     $1 \le |\psi| \le \pi$ in f64 and f32 arithmetic ($\epsilon/2$ to $\epsilon$, machine epsilon).}
   \label{fig:ablation}
+\end{figure}
+
+\begin{figure}[!htb]
+  \centering
+  \input{figures/stages}
+  \caption{Time per pixel of every stage, in the order they run, in unoptimized Rust, in the
+    same with the LUT alone (rings), and fully optimized: one thread, \StageScenes{} Sentinel-1 scenes ($256^2$ crops). Dots: geometric
+    mean over the scenes; thin lines: fastest and slowest scene. Log scale.}
+  \label{fig:stages}
 \end{figure}
 
 

@@ -1,0 +1,31 @@
+\begin{tabular}{llllll}
+\hline
+id & optimization & one thread & all threads & GPU f32 & GPU df64 \\ \hline
+O17 & Noise lookup table & -- & 461.09 [380.50, 574.11] & -- & -- \\
+O11 & IDW with 4 accumulators & 2.46 [2.37, 2.54] & 2.05 [2.00, 2.10] & -- & -- \\
+V1 & Coordinate lists, O(n$^2$) $\to$ O(n) & 1.88 [1.85, 1.92] & 1.68 [1.65, 1.71] & -- & -- \\
+O20 & Fused branch-free MMSE, shared phasors & 1.31 [1.25, 1.44] & 1.19 [1.15, 1.27] & -- & -- \\
+O12 & Independent IDW accumulators + SoA & 1.30 [1.26, 1.36] & 1.12 [1.10, 1.14] & -- & -- \\
+O25a & Precomputed linear offsets & 1.09 [1.08, 1.10] & 1.07 [1.06, 1.08] & -- & -- \\
+O13 & Separable max map & 1.06 [1.06, 1.06] & 0.89 [0.88, 0.90] & -- & -- \\
+O19 & Sorting network for the revision & 1.04 [1.03, 1.05] & 1.02 [1.01, 1.02] & -- & -- \\
+O6 & Radial C\_ck table & 1.04 [1.03, 1.04] & 1.03 [1.03, 1.04] & -- & -- \\
+O7 & Squared-magnitude comparisons & 1.03 [1.02, 1.03] & 1.02 [1.01, 1.03] & -- & -- \\
+O25b & IDW lanes (3 centres per load) & 1.02 [1.01, 1.02] & 1.01 [1.00, 1.02] & -- & -- \\
+O25c & 25-comparator network (NET9) & 1.02 [1.01, 1.02] & 1.01 [1.00, 1.02] & -- & -- \\
+V2 & D4 mask storage & 1.00 [1.00, 1.01] & 1.00 [0.99, 1.01] & -- & -- \\
+O8 & One bounds check per window & 1.00 [1.00, 1.01] & 1.00 [0.99, 1.01] & -- & -- \\
+V0 & Strip walk order & 1.00 [1.00, 1.00] & 1.00 [0.99, 1.01] & -- & -- \\
+O14 & Centre excluded by T(0) = 0 & 0.99 [0.99, 1.00] & 1.00 [0.99, 1.00] & -- & -- \\
+O1 & Shared-point atoms & 0.99 [0.98, 1.00] & 1.01 [1.00, 1.02] & -- & -- \\
+G3 & Phasors on the device & -- & -- & 1.17 [1.15, 1.20] & 1.71 [1.55, 1.87] \\
+G16 & Coarse map kept on the device & -- & -- & 1.47 [1.43, 1.55] & 1.30 [1.29, 1.31] \\
+G23c & Generated revision network & -- & -- & 1.09 [1.08, 1.11] & 1.07 [1.07, 1.08] \\
+G22a & Buffer pool & -- & -- & 1.08 [1.08, 1.10] & 1.06 [1.05, 1.06] \\
+G13 & Separable max map & -- & -- & 1.10 [1.09, 1.11] & 1.05 [1.05, 1.06] \\
+G23a & Generated atom sums & -- & -- & 1.21 [1.20, 1.25] & 1.05 [1.05, 1.05] \\
+G24b & Pipelined bands & -- & -- & 1.07 [1.07, 1.09] & 1.03 [1.02, 1.04] \\
+G23b & Unrolled IDW, literal weights & -- & -- & 1.06 [1.05, 1.07] & 0.97 [0.96, 0.97] \\
+G24a & Compiled MMSE strips & -- & -- & 0.47 [0.44, 0.55] & -- \\
+\hline
+\end{tabular}
