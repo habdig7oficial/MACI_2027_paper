@@ -99,6 +99,12 @@ def save_relief(h, dx_m, dy_m, path, wh):
     im.resize(wh, Image.LANCZOS).save(path, "webp", quality=82)
 
 
+def elevation(h):
+    """Elevation range without the 0.1% lowest and highest pixels: the LiCSAR models have a few spikes
+    (Alborz: down to -739 m, on a coast at -28 m), which the plain minimum and maximum would report."""
+    return [float(x) for x in np.percentile(h[np.isfinite(h) & (h != 0)], [0.1, 99.9])]
+
+
 def km(a, b):
     """Great-circle distance between (lat, lon) points, km."""
     p, q = (np.radians(v) for v in (a, b))
@@ -191,6 +197,7 @@ def licsar_scene(site):
     assert abs(centre[0] - c["lat"]) < abs(tf.e) and abs(centre[1] - c["lon"]) < abs(tf.a), site
 
     with rasterio.open(raw / f"{meta['frame']}.geo.hgt.tif") as d:
+        elev = elevation(d.read(1, window=((r0, r0 + n), (q0, q0 + n))).astype(float))
         k = max(1, max(d.shape) // 900)
         h = d.read(1, out_shape=(d.height // k, d.width // k)).astype(float)
         if d.nodata is not None:
@@ -206,7 +213,7 @@ def licsar_scene(site):
         "dates": [a.isoformat(), b.isoformat()], "days": (b - a).days, "source": meta["source"], "looks": meta["looks"],
         "coords": "exact", "corners": corners, "centre": centre, "pixel_deg": tf.a,
         "extent_km": [km(corners[0], corners[1]), km(corners[0], corners[3])],
-        "slope_mean_deg": c["slope_mean_deg"], "elev_m": [c["elev_min_m"], c["elev_max_m"]], "coherence_mean": c["coherence_mean"],
+        "slope_mean_deg": c["slope_mean_deg"], "elev_m": elev, "coherence_mean": c["coherence_mean"],
         "stats": phase_stats(before, after, ok),
         "relief": {"w": w, "h": round(w * ns / ew), "box": [tf.f + tf.e * shape[0], tf.c, tf.f, tf.c + tf.a * shape[1]]},
     }
@@ -267,7 +274,7 @@ def nisar_scene():
         "id": "nisar", "name": "Swiss Alps (NISAR)", "terrain": "nisar", "sensor": "NISAR (L-band)", "product": granule,
         "pass": "descending" if "_D_" in granule else "ascending", "dates": ["2026-09-08", "2026-09-20"], "days": 12, "source": None, "looks": m["looks"],
         "coords": "approximate", "corners": pts[:4], "centre": pts[4], "extent_km": [km(pts[0], pts[1]), km(pts[0], pts[3])],
-        "slope_mean_deg": None, "elev_m": [float(np.nanmin(crop)), float(np.nanmax(crop))], "coherence_mean": float(coh.mean()),
+        "slope_mean_deg": None, "elev_m": elevation(crop), "coherence_mean": float(coh.mean()),
         "stats": phase_stats(before, after, ok), "relief": {"w": w, "h": hh, "box": [float(s), float(w_), float(n_), float(e_)]},
     }
 

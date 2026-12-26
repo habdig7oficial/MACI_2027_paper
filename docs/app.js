@@ -257,7 +257,7 @@ function stats(s) {
   kv("scene", [
     ["Terrain", terrain],
     s.slope_mean_deg !== null && ["Mean slope", `${s.slope_mean_deg.toFixed(1)}°`],
-    ["Elevation", `${s.elev_m.map((x) => fix(x, 0)).join(" to ")} m`],
+    ["Elevation, 99.8% of the pixels", `${s.elev_m.map((x) => fix(x, 0)).join(" to ")} m`],
     ["Size on the ground (top edge × left edge)", `${s.extent_km.map((x) => x.toFixed(1)).join(" × ")} km`],
     ["Mean coherence of the product", s.coherence_mean.toFixed(3)],
     ["Pixels with data", `${q.valid_pct.toFixed(2)}%`],
@@ -276,7 +276,7 @@ function stats(s) {
     ["GPU, double precision emulated (df64)", ms(t.gpu_df64)], ["GPU, single precision (f32)", ms(t.gpu_f32)],
   ]);
   $("speednote").textContent = nisar
-    ? `Time of the paper's introduction, on an ${BENCH.machine}. It covers the whole image with the library's default settings (adaptive 9 × 9 windows, coherence from the product), not this crop with 11 × 11 windows.`
+    ? `Best of 5 runs on an ${BENCH.machine}. It covers the whole image with the library's default settings (adaptive 9 × 9 windows, coherence from the product), not this crop with 11 × 11 windows.`
     : `Median time for the 2048 × 2048 crop on an ${BENCH.machine}, noise table already built.`;
 }
 

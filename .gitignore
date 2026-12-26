@@ -12,3 +12,8 @@ paper-blind.*
 paper-full.*
 MACIexample-english.pdf
 notes.txt
+site-anonymous/
+supplement/generated/
+supplement/*.pdf
+supplement/generated-benchmarks/
+supplement/*.zip

@@ -1,0 +1,149 @@
+\documentclass[10pt,a4paper]{article}
+% Supplementary material of the paper, the printable version of the page in docs/.
+% generated/ is written by scripts/build_supplement.py: do not edit it by hand.
+
+%% Blind review switch, as in the paper: true hides the authors, false shows them.
+\newif\ifblindreview
+\blindreviewtrue
+%\blindreviewfalse
+\newcommand{\redact}[2]{\ifblindreview #2\else #1\fi}
+
+\pdfinfoomitdate=1 \pdftrailerid{} % no dates: they carry the time zone
+\pdfsuppressptexinfo=-1 % no file names or tool versions of the figures in the PDF
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{lmodern,microtype,amsmath,textcomp,graphicx,booktabs,array,tikz,seqsplit}
+\usepackage[a4paper,margin=18mm,top=16mm,bottom=18mm]{geometry}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[colorlinks]{hyperref}
+\definecolor{linkblue}{rgb}{0.0,0.2,0.6}
+\hypersetup{allcolors=linkblue,pdftitle={Supplementary material: Fast InSAR Phase Filtering}}
+\ifblindreview\hypersetup{pdfauthor={}}\else
+  \hypersetup{pdfauthor={Mateus Felipe da Silveira Vieira, Anderson Adaime de Borba}}\fi
+\input{generated/values}
+\makeatletter\newcommand{\rows}[1]{\@@input generated/#1.tex }\makeatother % \input breaks the rule after it
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\raggedbottom
+
+% \pair{file}{caption start}{extra tikz}: unfiltered and filtered side by side
+\newcommand{\pic}[3]{\begin{tikzpicture}
+  \node[inner sep=0,anchor=south west] (i) {\includegraphics[width=#2]{generated/#1.png}};
+  \begin{scope}[x={(i.south east)},y={(i.north west)}]#3\end{scope}
+\end{tikzpicture}}
+\newcommand{\zoombox}{\draw[white,line width=1.6pt] (\ZoomA,1-\ZoomA) rectangle (\ZoomB,1-\ZoomB);
+  \draw[black,line width=.6pt] (\ZoomA,1-\ZoomA) rectangle (\ZoomB,1-\ZoomB);}
+\newlength{\picw}\setlength{\picw}{74mm}
+\newcommand{\phasescale}{$-\pi$~\raisebox{-.4mm}{\includegraphics[width=36mm,height=3mm]{generated/scale.png}}~$\pi$}
+
+% \scene{id}{name}{quality rows}{scene rows}{time rows}{coordinate rows}{note}
+\newcommand{\scene}[7]{\clearpage
+\phantomsection\label{scene:#1}\addcontentsline{toc}{subsection}{#2}
+{\Large\bfseries #2}\hfill{\small phase, rad: \phasescale}\par\smallskip
+{\centering\small
+\begin{tabular}{@{}c@{\hspace{6mm}}c@{}}
+Unfiltered & Filtered \\[1pt]
+\pic{#1_before}{\picw}{\zoombox} & \pic{#1_after}{\picw}{\zoombox} \\[1mm]
+\pic{#1_before_zoom}{\picw}{} & \pic{#1_after_zoom}{\picw}{} \\
+\end{tabular}\par}
+\smallskip
+\begin{minipage}[t]{52mm}\vspace{0pt}\includegraphics[width=\linewidth]{generated/#1_map.pdf}\end{minipage}\hfill
+\begin{minipage}[t]{116mm}\vspace{0pt}\footnotesize\renewcommand{\arraystretch}{.98}
+\begin{tabular}{@{}p{50mm}l@{}}\toprule
+#3\midrule
+#4\midrule
+#5\bottomrule\end{tabular}\par\medskip
+\begin{tabular}{@{}p{26mm}rr@{}}\toprule Image point & Latitude & Longitude \\\midrule
+#6\bottomrule\end{tabular}\par\smallskip
+\scriptsize\raggedright #7\end{minipage}}
+
+\newcommand{\window}[2]{\begin{minipage}[t]{84mm}\centering\includegraphics[width=80mm]{generated/#1.pdf}\\[1mm]
+\small #2\end{minipage}\hspace{0pt plus 1fil}\vspace{4mm}}
+
+\begin{document}
+{\LARGE\bfseries Supplementary material\par}
+\smallskip
+{\large Fast InSAR Phase Filtering: Algorithmic and Computational Optimizations for the Refined Lee Filter\par}
+\smallskip
+\redact{Mateus Felipe da Silveira Vieira and Anderson Adaime de Borba}{Authors omitted for blind review}
+
+\section*{What is here}
+The phase before and after the filter on \NumScenes{} satellite scenes, with statistics and coordinates
+(one page per scene, listed below); examples of the windows the filter chooses; and the cost and precision
+of every optimization. Across the scenes, the filter removes \CutMin--\CutMax\% of the phase residues.
+
+\textbf{Filter settings.} Those of the paper: directional windows of $11\times11$ pixels with strips 3 pixels
+wide and the coherence estimated from the phase itself, in f64 on the CPU. The filter returns no output for a
+border of 5 pixels, so the images have $\Side\times\Side$ pixels of a $2048\times2048$ crop.
+
+\textbf{Images.} The upper pair shows the whole scene with every third pixel in each direction, without
+averaging, because averaging would hide the noise. The lower pair shows all the pixels of the square marked in
+the upper pair: the $\Zoom\times\Zoom$ pixels at the exact centre, in every scene. Colours have \Levels{} steps
+of 11.25\textdegree{} and are cyclic, so both ends of the scale are the same phase: \phasescale. Grey pixels have no data. The
+statistics come from the original numbers of the whole scene, not from the images.
+
+\textbf{Statistics.} A residue is a loop of $2\times2$ pixels whose phase differences do not add up to zero;
+each one is an obstacle for phase unwrapping. Pseudo-coherence is $|\langle e^{j\psi}\rangle|$ in $3\times3$
+windows, 1 being perfectly smooth. Both measure smoothness, not accuracy, because a real scene has no
+noise-free phase to compare with. The spread of the removed phase is its circular standard deviation, and a mean shift
+near zero shows that the filter does not bias the phase on average. A Sentinel-1 scene is flat when its mean
+slope is below 3\textdegree{} and mountainous when it is above 10\textdegree.
+
+\begin{center}\small\renewcommand{\arraystretch}{.95}\setlength{\tabcolsep}{5.5pt}
+\begin{tabular}{@{}llrrrrrrr@{}}\toprule
+ & & & \multicolumn{3}{c}{Phase residues} & \multicolumn{2}{c}{Pseudo-coherence} & \\\cmidrule(lr){4-6}\cmidrule(lr){7-8}
+Scene & Terrain & Coherence & before & after & removed & before & after & Page \\\midrule
+\rows{summary}\bottomrule
+\end{tabular}\end{center}
+
+\textbf{Data.} Sentinel-1: LiCSAR products, containing modified Copernicus Sentinel data (2021--2026) analysed by
+COMET. NISAR: NASA/ISRO, distributed by the Alaska Satellite Facility. Land outline: Natural Earth. Relief: the
+elevation models supplied with the LiCSAR and NISAR products.
+
+\clearpage
+\section*{The window chosen for a pixel}
+For every pixel, the filter chooses one of 20 directional windows or a $5\times5$ window without direction, and
+averages the pixels in it whose phase is within the noise range of the centre. Each example shows the $11\times11$
+pixels around one centre (small square) before and after filtering, with the window chosen for that centre
+outlined; the neighbours were filtered with their own windows. Angles are counter-clockwise from the
+horizontal. Each example is the pixel nearest to the centre of its scene that uses the window shown.
+
+\bigskip
+\noindent\input{generated/windows}
+
+\clearpage
+\section*{Every optimization, measured}
+Each optimization is removed from the final filter in turn, with those that depend on it. The cost is the run time without it divided by the run
+time of the final filter: 2 means that removing it doubles the time, and below 1 the filter is faster without it.
+The tables give the geometric mean over the scenes and the range from the smallest to the largest scene. The change is the largest
+difference of the output, in rad, that the optimization itself causes over all pixels. The separate benchmark document has the results
+of every scene, what each optimization does and which ones depend on others.
+
+\begin{center}\small
+\begin{tabular}{@{}llrlrlr@{}}\toprule
+\multicolumn{2}{@{}l}{Removed from the CPU filter} & \multicolumn{2}{c}{One thread} & \multicolumn{2}{c}{\Threads{} threads} & Largest change \\\midrule
+\rows{cpu}\bottomrule
+\end{tabular}
+
+\bigskip
+\begin{tabular}{@{}llrlrlrr@{}}\toprule
+ & & & & & & \multicolumn{2}{c}{Largest change} \\\cmidrule(l){7-8}
+\multicolumn{2}{@{}l}{Removed from the GPU filter} & \multicolumn{2}{c}{f32} & \multicolumn{2}{c}{df64} & f32 & df64 \\\midrule
+\rows{gpu}\bottomrule
+\end{tabular}\end{center}
+
+Measured on one \Machine{} with \NumFlat{} flat and \NumMountain{} mountainous Sentinel-1 crops of $2048\times2048$ pixels, the scenes
+of this document without NISAR. The versions take turns, one run each per round, and the final filter runs in every
+round, so a slow moment of the machine affects them all alike. The costs do not multiply, because the optimizations
+interact. Two are regressions on this machine: the f32 GPU filter is faster without G24a, and the CPU filter on
+all threads is faster without O13, which still helps on one thread.
+
+\textsuperscript{a}Measured on \TerrainScenes{} Sentinel-1 crops of $256\times256$ pixels, because these versions are hundreds of times
+slower. The time to build the noise table once is not included.
+
+\textsuperscript{b}In f32, rounding decides between candidate windows that are almost equally good, and a pixel that
+switches window can change a lot. With all optimizations, \GpuOff\% of the pixels differ from the df64 result by more than
+$10^{-3}$~rad.
+
+\input{generated/scenes}
+\end{document}

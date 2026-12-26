@@ -5,6 +5,9 @@
 \newcommand{\RealScenes}{20} % scenes of the real-data ablation
 \newcommand{\RealFlat}{10} % flat scenes (mean slope < 3 deg)
 \newcommand{\RealMountain}{10} % mountainous scenes (> 10 deg)
+\newcommand{\RealGpuTime}{99~ms} % final filter, gpu_df64, mean of 20 scenes (min 98.2, max 101.6 ms)
+\newcommand{\RealGpuTimeF}{41~ms} % final filter, gpu_f32, mean of 20 scenes (min 34.9, max 44.5 ms)
+\newcommand{\RealMpx}{4.2} % crop of the real-data ablation, Mpx
 \newcommand{\LutOneThreadFromTerrain}{1} % 1: the LUT cost is the terrain benchmark's (256^2)
 \newcommand{\AblPlain}{759} % plain Rust over the final filter, geometric mean, single
 \newcommand{\AblPlainMin}{563} % the same, smallest scene, single

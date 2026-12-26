@@ -91,7 +91,7 @@
 
 <section class="band" id="benchmarks" aria-labelledby="bench-h">
   <h2 id="bench-h">Every optimization, measured</h2>
-  <p class="lead">Each optimization is removed from the final filter in turn. The cost is the run time without it divided by the run time of the final filter: 2 × means that removing it doubles the time, and below 1 × that the filter is faster without it. Cells show the geometric mean over the scenes, then the smallest and largest scene.</p>
+  <p class="lead">Each optimization is removed from the final filter in turn, with those that depend on it. The cost is the run time without it divided by the run time of the final filter: 2 × means that removing it doubles the time, and below 1 × that the filter is faster without it. Cells show the geometric mean over the scenes, then the smallest and largest scene.</p>
   <h3>CPU</h3>
   <div class="scroll"><table class="bench stackable" id="cpu"></table></div>
   <h3>GPU</h3>

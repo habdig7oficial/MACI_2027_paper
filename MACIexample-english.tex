@@ -36,6 +36,7 @@
 \ifblindreview\hypersetup{pdfauthor={}}\else
   \hypersetup{pdfauthor={Mateus Felipe da Silveira Vieira, Anderson Adaime de Borba}}\fi
 \urlstyle{same} % URLs in the text font, not typewriter
+\usepackage[all]{hypcap} % links to a figure land on its top, not on the caption below it
 
 %% Cross-references: \cref{eq:phase} -> "Eq. (1)", \Cref at sentence start,
 %% \cref{eq:a,eq:b} -> "Eqs. (1) and (2)"; the whole text is a link to the target.
@@ -106,15 +107,15 @@ function of Lee et al.\ or by the closed form of Gierull~\cite{gierull2021}. For
 of Sentinel-1 and NISAR this cost becomes the bottleneck, while applications such as hazard
 response need results quickly. Simpler empirical noise models are faster~\cite{deborba2026}, but
 they replace the physical model. We keep the physical model and optimize the filter itself: on
-the GPU of a laptop (\MachineCpu), a full NISAR interferogram of \FullNisarSize{} pixels
-(\FullNisarMpx~Mpx) is filtered in \FullNisarGpu{}, close to real time.
+the GPU of a laptop (\MachineCpu), interferograms of $\RealSize$ pixels (\RealMpx~Mpx) are filtered in
+\RealGpuTime{} on average over \RealScenes{} Sentinel-1 scenes, close to real time.
 
 %%===============================
 \section{Optimizations}\label{sec:optimizations}
 %%===============================
 
 \Cref{fig:ablation} shows the optimizations that matter, ranked by leave-one-out ablation: each
-is removed from the final filter in turn, on \RealFlat{} flat and \RealMountain{} mountainous
+is removed from the final filter in turn, with those that depend on it, on \RealFlat{} flat and \RealMountain{} mountainous
 Sentinel-1 crops of $\RealSize$ pixels, and the cost is the geometric mean over the scenes of the
 run time without it over that of the final filter, all on one machine (\MachineCpu). The costs do not multiply, since the
 optimizations interact. The noise LUT dominates (its one-off construction is not timed),
@@ -132,8 +133,8 @@ $10^{-3}$~rad from the df64 result (a flip at a phase step moves a centre by up 
 them. The other \AblNumNeutral{} CPU and
 \AblNumNeutralGpu{} GPU optimizations stay within $\pm$\RestBandCpu\% and $\pm$\RestBandGpu\%, and change the output by
 at most \AblRoundingErr~rad on the CPU and \AblGpuRoundingErrDf~rad in df64 (summation order). One is a regression: without the compiled MMSE strips the f32 GPU filter takes only
-\AblGpuStripsF{} of its time. Every benchmark is in the supplementary material.
-% TODO: link the full benchmark file (tables/real_ablation.tex)
+\AblGpuStripsF{} of its time. Every benchmark is in~\cite{benchmarks}, and
+images of every scene before and after filtering in~\cite{supplement}.
 
 \Cref{fig:stages} compares the stages of three versions: unoptimized Rust, the same with the LUT alone, and fully
 optimized. Unoptimized, the noise statistics take \StageNoiseShare\% of the time; the LUT makes them

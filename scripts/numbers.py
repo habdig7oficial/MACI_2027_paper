@@ -322,6 +322,17 @@ def main():
     put("RealScenes", str(sum(ra["counts"].values())), "scenes of the real-data ablation")
     put("RealFlat", str(ra["counts"]["flat"]), "flat scenes (mean slope < 3 deg)")
     put("RealMountain", str(ra["counts"]["mountainous"]), "mountainous scenes (> 10 deg)")
+    # time of the final GPU filter on those scenes: mean over the scenes of each one's warm median
+    warm = {}
+    for r in rows(res / "gpu_real_ablation.csv"):
+        if r["id"] == "final" and r["rep"] != "cold" and r["input"] in ra["sites"] and r["size"] == str(ra["size"]):
+            warm.setdefault((r["backend"], r["input"]), []).append(float(r["total"]))
+    for be, name in (("gpu_df64", "RealGpuTime"), ("gpu_f32", "RealGpuTimeF")):
+        t = [median(v) for (b, _), v in warm.items() if b == be]
+        assert len(t) == sum(ra["counts"].values()), (be, len(t))
+        ms = sum(t) / len(t) * 1e3
+        put(name, f"{ms:.0f}~ms", f"final filter, {be}, mean of {len(t)} scenes (min {min(t) * 1e3:.1f}, max {max(t) * 1e3:.1f} ms)")
+    put("RealMpx", f"{ra['size'] ** 2 / 1e6:.1f}", "crop of the real-data ablation, Mpx")
     cost, prec = {}, {}
     for i, d in items.items():
         cost[i] = {be: {"gm": c["all"]["gm"], "min": c["all"]["min"], "max": c["all"]["max"],

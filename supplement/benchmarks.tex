@@ -1,0 +1,165 @@
+\documentclass[10pt,a4paper]{article}
+% Supplementary material of the paper: every optimization, every scene.
+% generated-benchmarks/ is written by scripts/build_benchmarks.py: do not edit it by hand.
+
+%% Blind review switch, as in the paper: true hides the authors, false shows them.
+\newif\ifblindreview
+\blindreviewtrue
+%\blindreviewfalse
+\newcommand{\redact}[2]{\ifblindreview #2\else #1\fi}
+
+\pdfinfoomitdate=1 \pdftrailerid{} % no dates: they carry the time zone
+\pdfsuppressptexinfo=-1
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{lmodern,microtype,amsmath,textcomp,booktabs,array,longtable,xcolor}
+\usepackage[a4paper,margin=17mm,top=16mm,bottom=18mm]{geometry}
+\usepackage[colorlinks]{hyperref}
+\usepackage[nameinlink]{cleveref}
+\definecolor{linkblue}{rgb}{0.0,0.2,0.6}
+\hypersetup{allcolors=linkblue,pdftitle={Benchmarks: Fast InSAR Phase Filtering}}
+\ifblindreview\hypersetup{pdfauthor={}}\else
+  \hypersetup{pdfauthor={Mateus Felipe da Silveira Vieira, Anderson Adaime de Borba}}\fi
+\makeatletter
+\newcommand{\rows}[1]{\@@input generated-benchmarks/#1.tex }
+\makeatother
+\input{generated-benchmarks/values}
+\definecolor{slowred}{rgb}{0.75,0.1,0.05}
+\newcommand{\slow}[1]{\textcolor{slowred}{#1}}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}\setlength{\LTpre}{4pt}\setlength{\LTpost}{4pt}
+\raggedbottom
+\newcommand{\tab}[1]{\par\medskip\begin{minipage}{\linewidth}\centering\scriptsize\renewcommand{\arraystretch}{1.04}#1\end{minipage}\par\medskip}
+\newcommand{\cpucols}{\setlength{\tabcolsep}{3.1pt}}
+
+\begin{document}
+{\LARGE\bfseries Supplementary material: benchmarks\par}
+\smallskip
+{\large Fast InSAR Phase Filtering: Algorithmic and Computational Optimizations for the Refined Lee Filter\par}
+\smallskip
+\redact{Mateus Felipe da Silveira Vieira and Anderson Adaime de Borba}{Authors omitted for blind review}
+
+\section{How to read the tables}
+\textbf{Cost.} Each optimization is removed from the final filter, and the cost is the run time without it divided by the
+run time of the final filter. A cost of 2 means that removing it doubles the time. Costs of 1.15 or more are in \textbf{bold};
+costs below 0.95, where the filter is faster \emph{without} the optimization, are in \slow{red}. The costs do not multiply, because
+the optimizations interact. Averages over scenes are geometric means.
+
+\textbf{Dependent optimizations.} Some optimizations cannot run without another one, so removing the first also removes
+those that need it, and its cost includes them: V0 removes V2; V1 removes V2, O1 and O25a; O6 removes O14; O11 removes O12 and
+O25b; O12 removes O25b; O19 removes O25c.
+
+\textbf{Precision.} The largest difference, in rad, that the optimization itself causes in the filtered phase, over all pixels of all
+scenes; here the optimizations that depend on it are left out. ``Identical'' and 0 mean the same bits. The final filter gives the same bits as the
+library version in all 20 scenes.
+
+\textbf{Scenes.} 10 flat (mean slope below 3\textdegree) and 10 mountainous (above 10\textdegree) Sentinel-1 crops of $2048\times2048$ pixels.
+L0, the version without any optimization, and the noise table O17 were measured on 15 crops of $256\times256$ pixels (\cref{sec:terrain}),
+because the versions without the table are hundreds of times slower.
+
+\textbf{Measurement.} One \Machine{} (5 performance and 6 efficiency cores, 18~GB of memory) on mains power. The versions take turns, one group
+of runs per round, and the final filter runs in every round, so a slow moment of the machine affects them all alike.
+Each time is the median of the runs after a first one that is not counted: \RunsOne{} on one thread, \RunsPar{} on \Threads{} threads and \RunsGpu{} on the GPU. Without the table,
+\PlainRuns{} on one thread and \PlainRunsPar{} on \Threads{} threads, since each takes from 2 to 30~s. The time to build the table
+once, below 1~ms, is not included. Filter: directional windows of $11\times11$ pixels with strips 3 pixels wide, coherence estimated from the phase, $L=80$ looks.
+
+\textbf{Data.} The file \texttt{benchmark-data.zip} has all \AllRuns{} runs, one per row, and the precision measurements.
+
+\section{What each optimization does}
+The filter revises the phase of each centre, chooses one of four coarse directions, refines it by inverse-distance weighting (IDW)
+of the coarse result, compares the refined window with the $5\times5$ one, reads the noise statistics at the local coherence, and
+applies the minimum mean-square error (MMSE) estimate.
+
+{\small\renewcommand{\arraystretch}{1.1}
+\begin{longtable}{@{}l>{\raggedright\arraybackslash}p{27mm}>{\raggedright\arraybackslash}p{66mm}>{\raggedright\arraybackslash}p{61mm}@{}}
+\toprule & Stage & With the optimization & Without it \\\midrule\endhead\bottomrule\endfoot
+\multicolumn{4}{@{}l}{\emph{CPU}}\\*
+V0 & all & Windows read along their strip, from the origin & Windows read row by row \\
+V1 & all & Each window is a list of its pixels & An $11\times11$ mask of zeros and ones, every cell read \\
+V2 & all & One half window stored, the others rebuilt by symmetry ($D_4$) & Every window stored \\
+O1 & coarse direction & Sums of pixels that several windows share are computed once & Each window summed on its own \\
+O6 & IDW & Distance weights $C_{ck}$ from a small table & A square root per neighbour \\
+O7 & coarse direction & Squared magnitudes compared, one square root for the winner & A square root per window \\
+O8 & all & One bounds check per window & One per pixel read \\
+O11 & IDW & Four real sums, no trigonometry per neighbour & Complex sums with sine and cosine per neighbour \\
+O12 & IDW & Independent sums, coarse result stored as separate arrays & Sums that depend on each other, array of records \\
+O13 & IDW & Window maximum computed as rows, then columns & The whole window searched for every pixel \\
+O14 & IDW & The centre is excluded by a zero weight, $T(0)=0$ & A test per neighbour \\
+O17 & noise statistics & $\psi_\xi$ and $\sigma_v^2$ read from a table & A root search and two integrals per pixel \\
+O19 & centre revision & Sorting network for the $3\times3$ values & General sort \\
+O20 & MMSE & One pass without branches, phasors computed once and shared & Separate passes, phasors recomputed \\
+O25a & all & Memory offsets of each window computed once per image & Position computed for every pixel read \\
+O25b & IDW & Three neighbouring centres share each read & One centre at a time \\
+O25c & centre revision & Network of 25 comparisons & Network of 28 comparisons \\
+\addlinespace\multicolumn{4}{@{}l}{\emph{GPU}}\\*
+G3 & phase & Phasors computed on the GPU & Computed on the CPU and sent \\
+G13 & IDW & Window maximum computed as rows, then columns & The whole window searched for every pixel \\
+G16 & IDW & Coarse result kept on the GPU & Read back and sent again \\
+G22a & memory & Buffers reused between calls & New buffers in every call \\
+G23a & coarse direction & Code for the sums generated for the exact windows & A loop over lists of pixels \\
+G23b & IDW & Loop written out, weights as constants & A loop over the table of weights \\
+G23c & centre revision & Generated sorting network & Median found by counting ranks \\
+G24a & MMSE & Code compiled for each strip (f32 only) & A general loop over the window \\
+G24b & transfers & The next band of the image starts while the last is read back & Each band read back before the next \\
+\end{longtable}}
+
+\section{Cost of every optimization}
+Geometric mean over the 20 scenes, its 95\% interval (bootstrap over the scenes), the mean of the flat and of the mountainous scenes, and the smallest and largest scene.
+\tab{\setlength{\tabcolsep}{2.9pt}\begin{tabular}{@{}llrlrrl@{\hspace{3mm}}rlrrl@{}}\toprule
+ & & \multicolumn{5}{c}{One thread} & \multicolumn{5}{c}{\Threads{} threads} \\\cmidrule(lr){3-7}\cmidrule(l){8-12}
+\multicolumn{2}{@{}l}{Removed from the CPU filter} & mean & 95\% & flat & mount. & range & mean & 95\% & flat & mount. & range \\\midrule
+\rows{summary-cpu}\bottomrule\end{tabular}}
+\tab{\setlength{\tabcolsep}{2.9pt}\begin{tabular}{@{}llrlrrl@{\hspace{3mm}}rlrrl@{}}\toprule
+ & & \multicolumn{5}{c}{GPU, f32} & \multicolumn{5}{c}{GPU, df64} \\\cmidrule(lr){3-7}\cmidrule(l){8-12}
+\multicolumn{2}{@{}l}{Removed from the GPU filter} & mean & 95\% & flat & mount. & range & mean & 95\% & flat & mount. & range \\\midrule
+\rows{summary-gpu}\bottomrule\end{tabular}}
+
+Two are regressions on this machine: G24a, without which the f32 GPU filter takes less than half the time, and O13, without which
+the CPU filter is faster on \Threads{} threads, though slower on one.
+
+\clearpage\section{Unoptimized version and noise table}\label{sec:terrain}
+Times in ms for crops of $256\times256$ pixels. ``No table'' is the final filter without O17; L0 has no optimization at all.
+\tab{\setlength{\tabcolsep}{4pt}\begin{tabular}{@{}llr@{\hspace{4mm}}rrrrr@{\hspace{4mm}}rrrrr@{}}\toprule
+ & & & \multicolumn{5}{c}{One thread} & \multicolumn{5}{c}{\Threads{} threads} \\\cmidrule(lr){4-8}\cmidrule(l){9-13}
+Scene & Terrain & Slope, \textdegree & final & no table & cost & L0 & cost & final & no table & cost & L0 & cost \\\midrule
+\rows{terrain}\bottomrule\end{tabular}}
+Time of each stage on one thread, in ns per pixel (geometric mean over the 15 scenes; each column is averaged on its own, so the stages do not add up exactly to the total).
+\tab{\begin{tabular}{@{}lrrrrrrrr@{}}\toprule
+Version & Phase & Revision & Coarse & IDW & Final window & Noise & MMSE & Total \\\midrule
+\rows{versions}\bottomrule\end{tabular}}
+
+\section{Cost of every optimization in every scene}
+The column ``final'' is the time of the final filter for the whole crop, in ms.
+
+\tab{\normalsize \textbf{CPU, one thread}\par\smallskip\scriptsize\cpucols\begin{tabular}{@{}lr*{16}{r}@{}}\toprule\rows{head-single}\midrule\rows{scenes-single}\bottomrule\end{tabular}}
+\tab{\normalsize \textbf{CPU, \Threads{} threads}\par\smallskip\scriptsize\cpucols\begin{tabular}{@{}lr*{16}{r}@{}}\toprule\rows{head-par}\midrule\rows{scenes-par}\bottomrule\end{tabular}}
+\tab{\normalsize \textbf{GPU, f32}\par\smallskip\scriptsize\setlength{\tabcolsep}{5pt}\begin{tabular}{@{}lr*{9}{r}@{}}\toprule\rows{head-gpu_f32}\midrule\rows{scenes-gpu_f32}\bottomrule\end{tabular}}
+\tab{\normalsize \textbf{GPU, df64} (G24a does not exist in this precision)\par\smallskip\scriptsize\setlength{\tabcolsep}{5pt}\begin{tabular}{@{}lr*{8}{r}@{}}\toprule\rows{head-gpu_df64}\midrule\rows{scenes-gpu_df64}\bottomrule\end{tabular}}
+
+\section{Cost in each stage of the CPU filter}
+Time of each stage without the optimization over its time in the final filter (geometric mean over the 20 scenes). It shows where each optimization
+acts. The first row is the time of the final filter.
+
+\newcommand{\stagehead}{\multicolumn{2}{@{}l}{Removed} & Phase & Revision & Coarse & IDW & Final window & Noise & MMSE & Total \\}
+\tab{\normalsize \textbf{One thread}\par\smallskip\scriptsize\begin{tabular}{@{}llrrrrrrrr@{}}\toprule\stagehead\midrule\rows{stages-single}\bottomrule\end{tabular}}
+\tab{\normalsize \textbf{\Threads{} threads}\par\smallskip\scriptsize\begin{tabular}{@{}llrrrrrrrr@{}}\toprule\stagehead\midrule\rows{stages-par}\bottomrule\end{tabular}}
+
+\section{Time of the final filter}
+Median and range from the 10th to the 90th percentile of the runs, in ms, for each crop of $2048\times2048$ pixels.
+\tab{\begin{tabular}{@{}lrlrlrlrl@{}}\toprule
+Scene & \multicolumn{2}{c}{One thread} & \multicolumn{2}{c}{\Threads{} threads} & \multicolumn{2}{c}{GPU, df64} & \multicolumn{2}{c}{GPU, f32} \\\midrule
+\rows{spread}\bottomrule\end{tabular}}
+
+\section{Precision of every optimization}
+\textbf{CPU (f64).} No pixel of any scene changes by more than $10^{-9}$~rad.
+\tab{\begin{tabular}{@{}llrll@{}}\toprule
+\multicolumn{2}{@{}l}{Optimization} & Largest change, rad & In & Identical scenes \\\midrule
+\rows{precision-cpu}\bottomrule\end{tabular}}
+\textbf{GPU.} In f32, rounding decides between candidate windows that are almost equally good, and a pixel that switches window can change a lot.
+These pixels are counted apart: ``moved'' is the number that change by more than $10^{-3}$~rad, of \OffOf{} million in the 20 scenes, and ``rounding'' the largest change among the others.
+The final f32 filter has \OffRef{} pixels more than $10^{-3}$~rad from the df64 result; ``effect on the error'' is how many of them the optimization adds ($+$) or removes ($-$).
+\tab{\begin{tabular}{@{}llrrrrr@{}}\toprule
+ & & \multicolumn{4}{c}{f32} & df64 \\\cmidrule(lr){3-6}\cmidrule(l){7-7}
+\multicolumn{2}{@{}l}{Optimization} & Largest change & Rounding & Moved & Effect on the error & Largest change \\\midrule
+\rows{precision-gpu}\bottomrule\end{tabular}}
+\end{document}
